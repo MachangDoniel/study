@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Symmetric and hybrid encryption</title>
+<meta name="description" content="Compare AES, ChaCha20, Blowfish, DES, RC4 and Serpent, and run a live ECDH and AES-GCM hybrid exchange.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="study.css">
+</head><body>
+<nav id="nav" aria-label="Cryptography pages"></nav>
+<header class="hero"><div><h1>Fast ciphers need a safe way to share the key</h1><p>Symmetric ciphers use one key for both directions. They’re fast, but both sides must already have the key. Public-key methods solve that, slowly. Hybrid encryption combines them: agree on a key, then switch to the fast cipher.</p>
+<label for="m">Message from Alice to Bob</label><input type="text" id="m" maxlength="60" value="Meet at 5 pm" autocomplete="off"><div class="row"><button class="pri" id="go">Run the exchange with new keys</button></div></div><div id="ex" aria-live="polite"></div></header>
+<section class="pan"><h2>Which symmetric cipher to use</h2><div class="scroll"><table style="min-width:640px"><thead><tr><th>Cipher</th><th>Key</th><th>Block</th><th>Status</th></tr></thead><tbody>
+<tr><td><b>AES</b></td><td>128, 192 or 256 bits</td><td>128 bits</td><td><mark>Use it</mark>, with GCM. Most processors speed it up in hardware.</td></tr>
+<tr><td><b>ChaCha20-Poly1305</b></td><td>256 bits</td><td>Stream</td><td><mark>Use it.</mark> Fast where there’s no AES hardware.</td></tr>
+<tr><td><b>Serpent</b></td><td>128, 192 or 256 bits</td><td>128 bits</td><td>Sound but slower. Runner-up to AES in the NIST contest.</td></tr>
+<tr><td><b>Blowfish</b></td><td>32 to 448 bits</td><td>64 bits</td><td>Avoid. The small block leaks on large volumes of data.</td></tr>
+<tr><td><b>3DES</b></td><td>112 or 168 bits</td><td>64 bits</td><td>Avoid. NIST disallowed it for new encryption after 2023.</td></tr>
+<tr><td><b>DES</b></td><td>56 bits</td><td>64 bits</td><td>Broken. Every key can be tried.</td></tr>
+<tr><td><b>RC4</b></td><td>40 to 2,048 bits</td><td>Stream</td><td>Broken. Biased output; banned from TLS in 2015.</td></tr>
+</tbody></table></div><p style="margin-top:18px">Research papers also propose extended DES variants and custom ciphers. Don’t use them to protect real data: a cipher earns trust only after years of public attack.</p></section>
+<section><h2>Why block size matters</h2><p>After enough blocks under one key, two ciphertext blocks will probably match by chance and leak information. That happens at about 2 to the power of half the block size.</p><div class="two"><div class="box"><div class="big">32 GiB</div>with a 64-bit block, such as Blowfish or 3DES</div><div class="box"><div class="big">256 EiB</div>with a 128-bit block, such as AES</div></div></section>
+<section class="pan"><h2>Common combinations</h2><div class="three"><div class="box"><h3>ECC with AES</h3><p>Elliptic curves agree on a key and AES encrypts the data. This is the modern default, used in TLS 1.3 and in the demo above.</p></div><div class="box"><h3>RSA with DSA</h3><p>RSA can carry a key, while DSA only signs. Together they give secrecy and proof of sender. Newer systems use elliptic curves for both jobs.</p></div><div class="box"><h3>Several ciphers in a row</h3><p>Stacking RC4, AES and Serpent with separate keys adds cost and complexity. One well-used cipher such as AES is enough in practice.</p></div></div></section>
+<script src="../../pages.js"></script><script src="crypto.js"></script>
+<script>
+{
+const by=b=>hex([...new Uint8Array(b)]),cs=globalThis.crypto?.subtle;
+const run=async()=>{if(!cs){$('ex').textContent='This demo needs a secure (https) page.';return}
+const msg=$('m').value,te=new TextEncoder(),mk=()=>cs.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);const [A,B]=await Promise.all([mk(),mk()]);
+const sec=(a,b)=>cs.deriveBits({name:'ECDH',public:b.publicKey},a.privateKey,256),[s1,s2,pa,pb]=await Promise.all([sec(A,B),sec(B,A),cs.exportKey('raw',A.publicKey),cs.exportKey('raw',B.publicKey)]);
+const kdf=async(s,u)=>cs.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:te.encode('study demo')},await cs.importKey('raw',s,'HKDF',false,['deriveKey']),{name:'AES-GCM',length:256},false,[u]);
+const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await cs.encrypt({name:'AES-GCM',iv},await kdf(s1,'encrypt'),te.encode(msg)),pt=new TextDecoder().decode(await cs.decrypt({name:'AES-GCM',iv},await kdf(s2,'decrypt'),ct));
+const sh=x=>x.slice(0,28)+'…';$('ex').innerHTML=[['Swap public keys',`Alice sends <code>${sh(by(pa))}</code><br>Bob sends <code>${sh(by(pb))}</code>`],['Each side calculates the same secret',`Alice gets <code>${sh(by(s1))}</code><br>Bob gets <code>${sh(by(s2))}</code>`],['Turn the secret into an AES key','A key derivation function (HKDF) produces a clean 256-bit key.'],['Alice encrypts with AES-GCM',`<code>${by(ct)}</code>`],['Bob decrypts',`<mark>${esc(pt)||'(empty)'}</mark>`]].map(([t,b],i)=>`<div class="step" style="padding:12px 0"><h3>${i+1}. ${t}</h3>${b}</div>`).join('')+'<p class="note">In real use, each side must also prove who it is, with a signature or certificate. Otherwise an attacker in the middle can swap the public keys.</p>'};
+$('go').onclick=run;$('m').oninput=run;run();
+}
+</script></body></html>

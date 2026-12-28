@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How RSA works</title>
+<meta name="description" content="Build an RSA key from two small primes, then encrypt, decrypt and sign with it.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="study.css">
+</head><body>
+<nav id="nav" aria-label="Cryptography pages"></nav>
+<header class="hero"><div><h1>RSA locks with one key and opens with another</h1>
+<p>Anyone can encrypt with the public key. Only the private key can decrypt. It works because multiplying two primes is easy, while splitting a large product back into its primes is not.</p>
+<div class="f"><div><label for="p">Prime p</label><select id="p"></select></div><div><label for="q">Prime q</label><select id="q"></select></div><div><label for="e">Public exponent e</label><select id="e"></select></div><div><label for="m">Letter to send</label><input type="text" id="m" maxlength="1" size="3" value="a"></div></div><p class="note">These primes are tiny so that you can follow the sums. Real RSA uses a modulus of at least 2,048 bits.</p></div>
+<div class="scroll" id="top"></div></header>
+<section class="pan"><h2>Make the keys</h2><div id="kg"></div></section>
+<section><h2>Find d with the Euclidean algorithm</h2><p>Divide repeatedly until the remainder is 1. Working backwards gives the number that undoes e.</p><div class="two"><div class="eq" id="eu"></div><div class="eq" id="ck"></div></div></section>
+<section class="pan"><h2>Encrypt and decrypt</h2><p>Raising to the power e scrambles the number. Raising to the power d brings it back.</p><div class="two"><div class="box"><h3>Sender uses the public key</h3><div class="eq" id="en"></div></div><div class="box"><h3>Receiver uses the private key</h3><div class="eq" id="de"></div></div></div></section>
+<section><h2>Raise to a huge power quickly</h2><p>Computers don’t multiply d times. They read the exponent in binary, square at each bit, and multiply when the bit is 1. This is the decryption above.</p><div class="scroll"><table id="sq" style="min-width:420px"></table></div></section>
+<section class="pan"><h2>Sign: the same keys, the other way round</h2><p>The private key signs and the public key checks. Anyone can verify, but only the key owner can sign.</p><div class="eq" id="sg"></div></section>
+<section><h2>What real RSA adds</h2><ol><li><b>Padding.</b> The plain version here always gives the same output for the same letter, so it can be guessed. Real systems use OAEP for encryption and PSS for signatures.</li><li><b>Large keys.</b> Use 2,048 bits or more. The small keys on this page can be broken instantly by trying every factor.</li><li><b>A partner cipher.</b> RSA is slow and fits only short data, so it usually protects an AES key that encrypts the message.</li><li><b>A plan for quantum computers.</b> A large enough one could break RSA. NIST’s first replacements, ML-KEM and ML-DSA, were published in 2024.</li></ol></section>
+<script src="../../pages.js"></script><script src="crypto.js"></script>
+<script>
+{
+const P=[11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97],gcd=(a,b)=>b?gcd(b,a%b):a;
+const pw=(b,x,n)=>{let r=1n;b=BigInt(b)%BigInt(n);x=BigInt(x);n=BigInt(n);while(x){if(x&1n)r=r*b%n;b=b*b%n;x>>=1n}return Number(r)};
+const opt=(i,l,v)=>$(i).innerHTML=l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+opt('p',P,61);opt('q',P,53);
+const all=()=>{let p=+$('p').value,q=+$('q').value;const same=p===q;if(same){q=P[(P.indexOf(p)+1)%P.length];$('q').value=q}
+const n=p*q,f=(p-1)*(q-1),es=[3,5,7,11,13,17,19,23,29,31,37,257].filter(x=>x<f&&gcd(x,f)===1),old=+$('e').value,e=es.includes(old)?old:es.includes(17)?17:es[0];opt('e',es,e);
+let a=f,b=e,s0=0,s1=1,L=[];while(b){const k=Math.floor(a/b);if(a%b)L.push(`${a} = ${k} × ${b} + ${a%b}`);[a,b,s0,s1]=[b,a%b,s1,s0-k*s1]}const d=((s0%f)+f)%f;
+const ch=$('m').value||'a',m0=ch.codePointAt(0),ok=m0<128,m=ok?m0:97,l=ok?ch:'a',c=pw(m,e,n),s=pw(m,d,n);
+$('top').innerHTML=fl(`<div><div class="lab">Message</div><div class="big">${esc(l)} = ${m}</div></div>`,sy('→'),op('Public key<br>e = '+e),sy('→'),`<div><div class="lab">Encrypted</div><div class="big"><mark>${c}</mark></div></div>`)+'<div style="height:22px"></div>'+fl(`<div><div class="lab">Encrypted</div><div class="big"><mark>${c}</mark></div></div>`,sy('→'),op('Private key<br>d = '+d),sy('→'),`<div><div class="lab">Message</div><div class="big">${pw(c,d,n)} = ${esc(String.fromCharCode(pw(c,d,n)))}</div></div>`)+(ok?'':'<p class="note">Only basic Latin characters fit in this small key, so “a” is used.</p>');
+$('kg').innerHTML=[['Pick two different primes',`p = ${p}, q = ${q}`],['Multiply them to get the modulus',`n = ${p} × ${q} = ${n}`],['Count the numbers up to n that share no factor with it',`φ(n) = ${p-1} × ${q-1} = ${f}`],['Pick e, sharing no factor with φ(n)',`e = ${e}`],['Find d so that e × d leaves remainder 1',`d = ${d}`]].map(([t,v],i)=>`<div class="step"><h3>${i+1}. ${t}</h3><div class="big">${v}</div></div>`).join('')+`<p class="v">Publish (${e}, ${n}). Keep ${d}, p, q and φ(n) secret.</p>`;
+$('eu').innerHTML=L.join('<br>');$('ck').innerHTML=`d = ${d}<br>Check: ${e} × ${d} = ${e*d}<br>${e*d} = ${(e*d-1)/f} × ${f} + <mark>1</mark>`;
+$('en').innerHTML=`c = m<sup>e</sup> mod n<br>c = ${m}<sup>${e}</sup> mod ${n}<br>c = <mark>${c}</mark>`;$('de').innerHTML=`m = c<sup>d</sup> mod n<br>m = ${c}<sup>${d}</sup> mod ${n}<br>m = <mark>${pw(c,d,n)}</mark>`;
+let r=1;$('sq').innerHTML='<thead><tr><th>Bit of d</th><th>Square</th><th>Multiply</th></tr></thead><tbody>'+d.toString(2).split('').map(x=>{const sq=r*r%n,mu2=x==='1'?sq*c%n:sq,h=`<tr><td class="mono">${x}</td><td class="mono">${r}² → ${sq}</td><td class="mono">${x==='1'?`${sq} × ${c} → ${mu2}`:'Skip'}</td></tr>`;r=mu2;return h}).join('')+'</tbody>';
+$('sg').innerHTML=`Sign: ${m}<sup>${d}</sup> mod ${n} = <mark>${s}</mark><br>Verify: ${s}<sup>${e}</sup> mod ${n} = <mark>${pw(s,e,n)}</mark>, which matches the message ${m}`};
+['p','q','e'].forEach(i=>$(i).onchange=all);$('m').oninput=all;all();
+}
+</script></body></html>

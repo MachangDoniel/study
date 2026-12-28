@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How AES works</title>
+<meta name="description" content="AES step by step: the round operations, S-box, Galois field multiplication, key schedule and avalanche effect.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="study.css">
+</head><body>
+<nav id="nav" aria-label="Cryptography pages"></nav>
+<header class="hero"><div><h1>AES scrambles 16 bytes, round after round</h1>
+<p>AES turns one 16-byte block and a secret key into 16 unreadable bytes. Four simple operations repeat until every output bit depends on every input bit.</p>
+<label for="m">Block (up to 16 characters)</label><input type="text" id="m" maxlength="16" value="PAY 500 TO RAHIM" autocomplete="off">
+<p style="height:8px"></p><label for="k">Key (up to 16 characters)</label><input type="text" id="k" maxlength="16" value="my secret key 01" autocomplete="off">
+<p class="note" style="margin-top:12px">Demo only: short entries are filled with zero bytes. Real keys come from a random generator.</p></div>
+<div class="scroll" id="top"></div></header>
+<section class="pan"><h2>Walk through the rounds</h2><p>The 16 bytes sit in a 4 by 4 grid called the state, filled column by column.</p>
+<label for="r" id="rl">Round</label><input type="range" id="r" min="0" max="10" value="1"><p id="rt"></p><div class="scroll" id="rv"></div>
+<h3 style="margin-top:28px">Key size sets the number of rounds</h3>
+<div class="three"><div><div class="big">10 rounds</div>128-bit key</div><div><div class="big">12 rounds</div>192-bit key</div><div><div class="big">14 rounds</div>256-bit key</div></div></section>
+<section><h2>SubBytes: swap each byte using a table</h2><p>The S-box is a fixed, public table. The first hex digit picks the row and the second picks the column. It is the only non-linear step; without it, AES could be solved with simple algebra.</p>
+<div class="f"><div><label for="sb">Byte in hex</label><input type="text" id="sb" maxlength="2" size="4" value="53"></div></div><p class="v" id="so"></p><div class="scroll"><div class="sb" id="st"></div></div></section>
+<section class="pan"><h2>ShiftRows: slide the rows</h2><p>Rows move left by 0, 1, 2 and 3 places. Each column’s four bytes end up in four different columns, so damage spreads sideways.</p><div class="scroll" id="sh"></div></section>
+<section><h2>MixColumns: blend each column</h2><p>Every output byte combines all four bytes of its column. The sums use Galois field arithmetic, where adding is XOR and results always fit in one byte.</p>
+<h3>Multiply two bytes in the field</h3><p>To double a byte, shift it left by one bit. If the top bit was 1, XOR the result with 1b. Any product is a sum of doublings.</p>
+<div class="f"><div><label for="ga">First byte</label><input type="text" id="ga" maxlength="2" size="4" value="57"></div><div><label for="gb">Second byte</label><input type="text" id="gb" maxlength="2" size="4" value="13"></div></div><div class="eq" id="go"></div>
+<h3 style="margin-top:24px">One column of your block, in round 1</h3><div class="eq" id="mc"></div></section>
+<section class="pan"><h2>AddRoundKey: mix in the key</h2><p>The state is XORed with a fresh round key. This is the only step that uses the secret. The key schedule stretches your key into 11 round keys, each made from the one before.</p>
+<label for="kr" id="kl">Round key</label><input type="range" id="kr" min="1" max="10" value="1"><div class="scroll" id="ks"></div>
+<p class="note" style="margin-top:14px">The first column of each new key also goes through a rotation, the S-box and a round constant. The other columns are plain XORs.</p></section>
+<section><h2>One changed bit spreads everywhere</h2><p>Two blocks that differ by a single bit are encrypted with the same key. The bars show how many of the 128 bits differ after each round. About half is what random data would give.</p><div id="av"></div></section>
+<script src="../../pages.js"></script><script src="crypto.js"></script>
+<script>
+{
+const fit=s=>{const b=enc(s).slice(0,16);return b.concat(Array(16-b.length).fill(0))},c={c:'col'};let t,K;
+const hexIn=i=>{const v=$(i).value;return /^[0-9a-f]{1,2}$/i.test(v)?parseInt(v,16):null};
+const round=()=>{const r=+$('r').value,q=t[r];$('rl').textContent=r?`Round ${r} of 10`:'Opening step, before round 1';
+$('rt').textContent=r===0?'The block is XORed with round key 0, which is the original key.':r===10?'The last round leaves out MixColumns. Its result is the encrypted block.':'All four operations run in order.';
+$('rv').innerHTML=r?fl(G(q.a,'Start',c),sy('→'),G(q.sb,'SubBytes',c),sy('→'),G(q.sh,'ShiftRows',c),...(r<10?[sy('→'),G(q.mc,'MixColumns',c)]:[]),sy('⊕'),G(q.k,'Round key '+r,{c:'col key'}),sy('='),G(q.o,'Result',c)):fl(G(q.a,'Block',c),sy('⊕'),G(q.k,'Round key 0',{c:'col key'}),sy('='),G(q.o,'Result',c))};
+const sbox=()=>{const v=hexIn('sb');$('so').textContent=v==null?'Enter one or two hex digits, 00 to ff':`${hx(v)} becomes ${hx(S[v])}`;const d='0123456789abcdef'.split('');
+$('st').innerHTML='<b></b>'+d.map(x=>`<b>${x}</b>`).join('')+S.map((x,i)=>(i%16?'':`<b>${d[i>>4]}</b>`)+`<span class="${i===v?'on':''}">${hx(x)}</span>`).join('')};
+const gf=()=>{const a=hexIn('ga'),b=hexIn('gb');if(a==null||b==null){$('go').textContent='Enter one or two hex digits in each box';return}
+let x=a,o=[],u=[];for(let i=0;i<8;i++){const on=b>>i&1;if(on)u.push(hx(x));if(b>>i)o.push(`${hx(a)} × ${hx(1<<i)} = ${on?`<mark>${hx(x)}</mark>`:hx(x)}${on?'  used':''}`);x=xt(x)}
+$('go').innerHTML=o.join('<br>')+`<br><b>${hx(a)} × ${hx(b)} = ${u.join(' ⊕ ')||'00'}${u.length>1?' = '+hx(mu(a,b)):''}</b>`};
+const key=()=>{const r=+$('kr').value;$('kl').textContent='Round key '+r;$('ks').innerHTML=fl(G(K[r-1],'Round key '+(r-1),{c:'col key'}),sy('→'),op('Rotate, S-box, XOR'),sy('→'),G(K[r],'Round key '+r,{c:'col key'}))};
+const all=()=>{const b=fit($('m').value);K=expand(fit($('k').value));t=[];const o=E(b,K,t);
+$('top').innerHTML=fl(G(b,'Block',c),sy('+'),G(K[0],'Key',{c:'col key'}),sy('→'),G(o,'Encrypted',c));
+$('sh').innerHTML=fl(G(t[1].sb,'Before',c),sy('→'),G(t[1].sh,'After',c));
+const s=t[1].sh.slice(0,4),M=[[2,3,1,1],[1,2,3,1],[1,1,2,3],[3,1,1,2]];$('mc').innerHTML=M.map(r=>r.map((f,i)=>`(${f}×${hx(s[i])})`).join(' ⊕ ')+` = <mark>${hx(r.reduce((a,f,i)=>a^mu(s[i],f),0))}</mark>`).join('<br>');
+const b2=b.slice(),u=[];b2[0]^=1;E(b2,K,u);const n=(x,y)=>xor(x,y).reduce((a,v)=>a+v.toString(2).replace(/0/g,'').length,0);
+$('av').innerHTML=[['Input',1],...t.map((q,i)=>[i?'Round '+i:'Opening',n(q.o,u[i].o)])].map(([l,v])=>`<div class="bar"><span>${l}</span><span><i style="width:${v/1.28}%"></i></span><b>${v} bits</b></div>`).join('');round();key()};
+$('m').oninput=$('k').oninput=all;$('r').oninput=round;$('kr').oninput=key;$('sb').oninput=sbox;$('ga').oninput=$('gb').oninput=gf;all();sbox();gf();
+}
+</script></body></html>

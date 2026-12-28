@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>White-box cryptography</title>
+<meta name="description" content="How white-box cryptography hides keys inside lookup tables, why encodings are needed, and how published designs were broken.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="study.css">
+</head><body>
+<nav id="nav" aria-label="Cryptography pages"></nav>
+<header class="hero"><div><h1>Hiding a key from someone who can read your code</h1><p>Normal ciphers assume the attacker can’t see inside the device. White-box cryptography drops that assumption. It merges the key into lookup tables, so the key never appears in memory as a value.</p>
+<label for="k" id="kl">Secret key byte</label><input type="range" id="k" min="0" max="255" value="107"><label for="x" id="xl">Input byte</label><input type="range" id="x" min="0" max="255" value="80"></div><div id="top"></div></header>
+<section class="pan"><h2>Three kinds of attacker</h2><div class="three"><div class="box"><h3>Black box</h3><p>Sees only inputs and outputs. Standard AES is designed for this.</p></div><div class="box"><h3>Grey box</h3><p>Also measures leaks such as timing, power use or radio emissions.</p></div><div class="box"><h3>White box</h3><p>Controls the device: reads memory, steps through code and changes values. An app on a rooted or jailbroken phone faces this.</p></div></div></section>
+<section><h2>Step 1: fold the key into a table</h2><p>AES XORs a byte with a key byte, then looks it up in the S-box. Both steps can be calculated in advance for all 256 inputs. The app ships only the finished table.</p><div class="scroll" id="tb"></div><p id="lk" style="margin-top:18px"></p></section>
+<section class="pan"><h2>Step 2: scramble the table with encodings</h2><p>To block that shortcut, each table gets a random secret shuffle on its input and output. The next table is built to undo the shuffle, so the final answer stays correct while every value in memory looks random.</p><div class="row"><button class="pri" id="sh">Pick new shuffles</button></div><div class="scroll" id="en"></div><p id="et" style="margin-top:18px"></p></section>
+<section><h2>Attack and defence so far</h2>
+<div class="step"><h3>2002: the first designs</h3><p>Chow and colleagues publish white-box versions of DES and AES built from encoded tables. Their AES needs about 750 KB of tables.</p></div>
+<div class="step"><h3>2004: the algebra gives way</h3><p>Billet, Gilbert and Ech-Chatbi show that combining the tables of one round exposes the encodings, and then the key. This is the BGE attack.</p></div>
+<div class="step"><h3>2015 onward: no need to understand the code</h3><p>Differential computation analysis (DCA) records memory accesses and applies statistics borrowed from power analysis. Differential fault analysis (DFA) corrupts a value mid-calculation and compares the outputs.</p></div>
+<div class="step"><h3>Now: layered defences</h3><p>Newer designs add masking, redundant calculation to catch faults, and code obfuscation. They raise the cost of an attack, but no published white-box AES is accepted as secure in the long term.</p></div></section>
+<section class="pan"><h2>When it makes sense</h2><div class="two"><div class="box"><h3>Prefer hardware when you have it</h3><p>Apple’s Secure Enclave and Android’s hardware-backed Keystore keep keys away from the main processor entirely.</p></div><div class="box"><h3>Treat white-box as a delay</h3><p>Combine it with keys that expire quickly, limits on each key, server-side checks and regular updates. Then a stolen key is worth little.</p></div></div></section>
+<script src="../../pages.js"></script><script src="crypto.js"></script>
+<script>
+{
+const shuf=()=>{const a=Array.from({length:256},(_,i)=>i),r=crypto.getRandomValues(new Uint32Array(256));for(let i=255;i;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const inv=a=>{const r=[];a.forEach((v,i)=>r[v]=i);return r};let F=shuf(),H=shuf();
+const all=()=>{const k=+$('k').value,x=+$('x').value,T=S.map((_,i)=>S[i^k]),Fi=inv(F),TE=S.map((_,i)=>H[T[Fi[i]]]),y=T[x];
+$('kl').textContent='Secret key byte: '+hx(k);$('xl').textContent='Input byte: '+hx(x);
+const card=(t,b,n)=>`<div class="box"><h3>${t}</h3><div class="big">${b}</div><p>${n}</p></div>`;
+$('top').innerHTML='<div class="two">'+card('Ordinary code',`${hx(x)} ⊕ <mark>${hx(k)}</mark> → ${hx(y)}`,'The key byte sits in memory, ready to be read.')+card('White-box code',`T[${hx(x)}] → ${hx(y)}`,'Same answer from a table. The key byte is never loaded.')+'</div>';
+const cells=(t,on)=>'<b></b>'+Array.from({length:16},(_,i)=>`<b>${i.toString(16)}</b>`).join('')+t.map((v,i)=>(i%16?'':`<b>${(i>>4).toString(16)}</b>`)+`<span class="${i===on?'on':''}">${hx(v)}</span>`).join('');
+$('tb').innerHTML=`<div class="sb">${cells(T,x)}</div>`;
+$('lk').innerHTML=`<b>This alone isn’t safe.</b> The S-box is public, so anyone can reverse one entry: undo the S-box on ${hx(y)} to get ${hx(I[y])}, then XOR with the input ${hx(x)}. The result is <mark>${hx(I[y]^x)}</mark>, the key byte.`;
+const e=F[x],o=TE[e];$('en').innerHTML=fl(op('Input '+hx(x)),sy('→'),op('Shuffle in<br>'+hx(e)),sy('→'),op('Encoded table<br>'+hx(o)),sy('→'),op('Next table undoes it<br>'+hx(inv(H)[o])));
+$('et').innerHTML=`Trying the same shortcut on the encoded table now gives <mark>${hx(I[o]^e)}</mark>, ${(I[o]^e)===k?'which matches the key only by luck this time':`not the real key byte ${hx(k)}`}. The attacker has to work out the shuffles first.`};
+$('k').oninput=$('x').oninput=all;$('sh').onclick=()=>{F=shuf();H=shuf();all()};all();
+}
+</script></body></html>

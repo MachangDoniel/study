@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Code protection techniques</title>
+<meta name="description" content="Interactive before-and-after examples of code obfuscation, control flow obfuscation, symbol stripping, key diversification and fault defences.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="study.css">
+</head><body>
+<nav id="nav" aria-label="Cryptography pages"></nav>
+<header class="hero"><div><h1>Making shipped code hard to read and change</h1><p>Anyone can download an app and take it apart. Obfuscation keeps the behaviour and removes the clues. It buys time; it doesn’t replace encryption or server-side checks.</p><p>Pick a technique to see the same function transformed.</p><div class="row" id="bt"></div></div><div><h3 id="ct"></h3><p id="cd"></p><pre id="cc"></pre></div></header>
+<section class="pan"><h2>What flattening does to the flow</h2><p>The original reads top to bottom. After flattening, every block returns to a dispatcher, so the order can’t be seen from the shape.</p>
+<div class="two"><figure><svg viewBox="0 0 320 300" role="img" aria-label="Original flow: check, then discount or full price, then return" style="width:100%;max-width:420px" fill="none" stroke="currentColor" stroke-width="1.5"><defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor" stroke="none"/></marker></defs><rect x="100" y="14" width="120" height="44"/><rect x="14" y="124" width="120" height="44"/><rect x="186" y="124" width="120" height="44"/><rect x="100" y="238" width="120" height="44"/><g marker-end="url(#a)"><path d="M130 58L80 122"/><path d="M190 58L240 122"/><path d="M80 168L130 236"/><path d="M240 168L190 236"/></g><g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="160" y="41">Is member?</text><text x="74" y="151">Discount</text><text x="246" y="151">Full price</text><text x="160" y="265">Return</text><text x="84" y="90">yes</text><text x="236" y="90">no</text></g></svg><figcaption><b>Before:</b> the logic is visible.</figcaption></figure>
+<figure><svg viewBox="0 0 320 300" role="img" aria-label="Flattened flow: every block goes to and from a central dispatcher" style="width:100%;max-width:420px" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="95" y="24" width="130" height="50" fill="#ffd84a"/><rect x="6" y="210" width="70" height="44"/><rect x="86" y="210" width="70" height="44"/><rect x="166" y="210" width="70" height="44"/><rect x="246" y="210" width="70" height="44"/><g marker-end="url(#a)" marker-start="url(#b)"><path d="M112 76L41 208"/><path d="M145 76L121 208"/><path d="M175 76L201 208"/><path d="M208 76L281 208"/></g><defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="currentColor" stroke="none"/></marker></defs><g fill="currentColor" stroke="none" font-size="14" text-anchor="middle"><text x="160" y="54" fill="#101418">Dispatcher</text><text x="41" y="237">State 3</text><text x="121" y="237">State 0</text><text x="201" y="237">State 7</text><text x="281" y="237">State 5</text></g></svg><figcaption><b>After:</b> four blocks that all look alike.</figcaption></figure></div></section>
+<section><h2>Remove the symbol table</h2><p>Compilers record function and variable names to help linking and debugging. In a release build those names are a map for an attacker, and removing them also shrinks the file.</p>
+<div class="two"><div><h3>With symbols</h3><pre>$ gcc app.c -o app
+$ nm app
+0000000000001149 T check_licence
+0000000000001180 T decrypt_config
+00000000000011c2 T main</pre></div><div><h3>Stripped</h3><pre>$ gcc -s app.c -o app
+$ nm app
+nm: app: no symbols</pre></div></div><p>The <code>-s</code> option works at link time, so it does nothing when used with <code>-c</code>. For a finished file, run <code>strip app</code>. Names that other libraries must find, such as exported functions, stay visible. The addresses above are sample output.</p></section>
+<section class="pan"><h2>Give every device its own storage key</h2><p>Storage key diversification mixes one master secret with something unique to the device. A key stolen from one phone then opens nothing on another. Change the device ID to see a completely different key.</p><label for="id">Device ID</label><input type="text" id="id" maxlength="40" value="device-001" autocomplete="off"><p style="height:6px"></p><div class="eq" id="dk"></div><p class="note" style="margin-top:10px">Calculated live with HMAC-SHA-256 and a public demo secret. Keep a real master secret on the server or in secure hardware.</p></section>
+<section><h2>Defences while the app runs</h2><div class="three"><div class="box"><h3>App and native code binding</h3><p>The native library checks that it was loaded by the genuine app, for example through its signing certificate. Copied into another app, it refuses to work or produces wrong keys.</p></div><div class="box"><h3>Fault diffusion</h3><p>Attackers can corrupt one step of a cipher and learn the key from the wrong answer. Diffusion spreads any error across the whole output, so the result is useless to them.</p></div><div class="box"><h3>Memory scrambling</h3><p>Data is stored in masked form, or at shuffled addresses, so a memory dump shows noise. This is mostly built into hardware such as smart cards.</p></div></div></section>
+<script src="../../pages.js"></script><script src="crypto.js"></script>
+<script>
+{
+const T=[['Original','Clear names and a simple path. This is what the developer wrote.',`int finalPrice(int price, bool isMember) {
+    if (isMember) {
+        log("Member discount");
+        return price - price / 10;
+    }
+    return price;
+}`],['Rename','Meaningful names become single letters. The computer doesn’t care, but a reader loses every hint.',`int a(int b, bool c) {
+    if (c) {
+        d("Member discount");
+        return b - b / 10;
+    }
+    return b;
+}`],['Hide strings','Readable text is the easiest way to find important code. Strings are stored scrambled and decoded only when used.',`int finalPrice(int price, bool isMember) {
+    if (isMember) {
+        log(decode({0x17,0x3f,0x37,0x38,0x3f,0x28,
+                    0x7a,0x3e,0x33,0x29,0x39,0x35,
+                    0x2f,0x34,0x2e}, 0x5a));
+        return price - price / 10;
+    }
+    return price;
+}`],['Add dummy code','Extra work that never affects the result. It wastes the reader’s time and breaks pattern matching.',`int finalPrice(int price, bool isMember) {
+    int t = price * 31;
+    t ^= 0x5f;                 // never used
+    if (isMember) {
+        log("Member discount");
+        return price - price / 10;
+    }
+    return price;
+}`],['Opaque predicate','A condition that always gives the same answer, but doesn’t look like it. One of two neighbouring numbers is always even, so the fake branch never runs.',`int finalPrice(int price, bool isMember) {
+    unsigned x = clock();
+    if ((x * (x + 1)) % 2 != 0) {
+        return price * 7 - 3;  // never runs
+    }
+    if (isMember) {
+        log("Member discount");
+        return price - price / 10;
+    }
+    return price;
+}`],['Branch function','Direct calls go through one shared helper that works out the real target. Tools can no longer tell who calls whom.',`void* table[] = { &audit, &log, &applyDiscount };
+
+int finalPrice(int price, bool isMember) {
+    if (isMember) {
+        jump(table, 0x2b ^ 0x2a, "Member discount");
+        return jump(table, 0x2b ^ 0x29, price);
+    }
+    return price;
+}`],['Flatten','The code is cut into blocks inside a loop. A state variable picks the next block, so the natural order disappears.',`int finalPrice(int price, bool isMember) {
+    int state = 0, r = price;
+    while (true) {
+        switch (state) {
+            case 3: r = price - price / 10; state = 5; break;
+            case 0: state = isMember ? 7 : 5;          break;
+            case 5: return r;
+            case 7: log("Member discount"); state = 3; break;
+        }
+    }
+}`],['Randomize layout','Pieces of different functions are mixed together in the file and joined with jumps. No function sits in one place any more.',`finalPrice_1:  test  isMember
+               jz    finalPrice_3
+               jmp   finalPrice_2
+login_2:       ...               ; another function
+finalPrice_3:  mov   result, price
+               ret
+audit_1:       ...               ; another function
+finalPrice_2:  call  log
+               ...               ; subtract a tenth
+               ret`]];
+$('bt').innerHTML=T.map((t,i)=>`<button data-i="${i}">${t[0]}</button>`).join('');
+const go=i=>{[...$('bt').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));$('ct').textContent=T[i][0];$('cd').textContent=T[i][1];$('cc').textContent=T[i][2]};
+$('bt').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};go(1);
+let n=0;const key=async()=>{const me=++n,cs=globalThis.crypto?.subtle;if(!cs){$('dk').textContent='This demo needs a secure (https) page.';return}const u=new TextEncoder(),k=await cs.importKey('raw',u.encode('public demo master secret'),{name:'HMAC',hash:'SHA-256'},false,['sign']),r=await cs.sign('HMAC',k,u.encode('storage-key:'+$('id').value));if(me===n)$('dk').innerHTML=`Storage key: <mark>${hex([...new Uint8Array(r)])}</mark>`};
+$('id').oninput=key;key();
+}
+</script></body></html>

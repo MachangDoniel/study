@@ -22,20 +22,22 @@ li a{display:block;padding:20px 0;color:inherit;text-decoration:none}
 li strong{font-size:23px;line-height:1.25;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
 li a:hover strong{text-decoration-thickness:3px}
 li p{margin:6px 0}li small{font-size:14px;color:var(--mut)}
+h2{font-size:30px;line-height:1.1;margin:32px 0 14px}
 </style></head><body>
 <header><h1>Study pages</h1><label for="q">Search by title, topic or description</label><input type="search" id="q" autocomplete="off"></header>
-<main><p id="count" aria-live="polite"></p><ul id="list"></ul><noscript>Turn on JavaScript to see the list.</noscript></main>
+<main><p id="count" aria-live="polite"></p><div id="list"></div><noscript>Turn on JavaScript to see the list.</noscript></main>
 <script src="pages.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),all=[...window.PAGES].sort((a,b)=>b.date.localeCompare(a.date));
+const $=i=>document.getElementById(i),all=window.PAGES;
 const el=(t,s)=>{const e=document.createElement(t);e.textContent=s;return e};
 const day=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 const draw=()=>{
  const w=$('q').value.toLowerCase().split(/\s+/).filter(Boolean);
  const hit=all.filter(p=>{const t=[p.title,p.topic,p.about].join(' ').toLowerCase();return w.every(x=>t.includes(x))});
  $('count').textContent=hit.length?`${hit.length} ${hit.length===1?'page':'pages'}`:'No pages match. Try a shorter word.';
- $('list').replaceChildren(...hit.map(p=>{const li=document.createElement('li'),a=document.createElement('a');a.href=p.url;a.append(el('strong',p.title),el('p',p.about),el('small',`${p.topic}, ${day(p.date)}`));li.append(a);return li}));
+ $('list').replaceChildren(...[...new Set(hit.map(p=>p.topic))].flatMap(t=>{const ul=document.createElement('ul');
+  ul.append(...hit.filter(p=>p.topic===t).map(p=>{const li=document.createElement('li'),a=document.createElement('a');a.href=p.url;a.append(el('strong',p.title),el('p',p.about),el('small',(p.chapter?`Chapter ${p.chapter}, `:'')+day(p.date)));li.append(a);return li}));return [el('h2',t),ul]}));
 };
 $('q').addEventListener('input',draw);draw();
 }
