@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ECB vs GCM encryption</title>
+<meta name="description" content="Interactive report on how AES-ECB and AES-GCM encryption work. Type a message and step through each method with real computed bytes, look inside the AES rounds, compare an encrypted picture, and tamper with a payment message. White page with yellow marks on repeated blocks. Also a block cipher modes visualiser or explainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f3);--mut:light-dark(#4d5963,#a9b4bd);--pan:light-dark(#edf0f2,#1b2228);--line:light-dark(#c3cbd1,#3a454e);--sl:light-dark(#34495a,#9db4c6);--on:light-dark(#fff,#101418);--y:#ffd84a;--bad:light-dark(#b3261e,#ff9a90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(32px,5vw,64px) max(5vw,16px,calc(50vw - 620px))}
+.pan{background:var(--pan)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 16px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(25px,3.4vw,34px);line-height:1.1;margin:0 0 10px;letter-spacing:-.015em}
+h3{font-size:20px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 16px;max-width:68ch}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+label{font-weight:600;display:block;margin-bottom:6px}
+input[type=text]{width:100%;min-height:46px;font:16px "JetBrains Mono",monospace;padding:8px 12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+button{font:600 15px Manrope,system-ui,sans-serif;min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true],button[aria-current=step],.pri{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;align-items:center}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.strip{display:flex;gap:6px;margin:16px 0}.strip button{flex:none}
+.note{color:var(--mut);font-size:14px}
+.lane{display:flex;gap:16px;width:max-content}
+.lane>div{display:flex;flex-direction:column;align-items:center}
+.lab{font-weight:600;margin:14px 0 6px}.lab:first-child{margin-top:0}
+figure{margin:0}
+.g{width:128px;flex:none}
+.g figcaption{font-size:13px;font-weight:600;margin-bottom:4px;min-height:20px}
+.g>div{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,25px);border:1.5px solid var(--sl);border-radius:3px;background:var(--bg);overflow:hidden}
+.g.col>div{grid-auto-flow:column}
+.g span{font:13px/25px "JetBrains Mono",monospace;text-align:center}
+.g .pad{background:var(--line);font-weight:600}
+.g.rep>div{background:var(--y);color:#101418;border-color:var(--ink)}
+.g.key>div{background:var(--sl);color:var(--on)}
+.g small{display:block;font:13px/1.4 "JetBrains Mono",monospace;white-space:pre;margin-top:3px;min-height:18px;overflow:hidden}
+.ar{font-size:14px;line-height:1.2;text-align:center;padding:6px 0;color:var(--mut)}.ar::after{content:"↓";display:block;font-size:20px;color:var(--ink)}
+.op{width:128px;text-align:center;background:var(--sl);color:var(--on);border-radius:3px;padding:8px 4px;font-weight:600;font-size:14px;line-height:1.3}
+.flow{display:flex;gap:12px;align-items:center;width:max-content}.sym{font-size:24px;font-weight:700}
+.step{padding:22px 0;border-top:1.5px solid var(--ink)}
+.step .scroll{margin-top:18px}
+code,.mono{font-family:"JetBrains Mono",monospace;font-size:.92em;overflow-wrap:anywhere}
+canvas{width:100%;display:block;image-rendering:pixelated;border:1.5px solid var(--sl)}
+.big{font-size:clamp(28px,4vw,42px);font-weight:700;line-height:1.1;margin:10px 0 2px}
+mark{background:var(--y);color:#101418;padding:0 .2em}
+input[type=range]{width:min(100%,520px);height:44px;accent-color:var(--sl)}
+.msg{font:15px/1.7 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;border:1.5px solid var(--line);background:var(--bg);padding:12px;margin:10px 0}
+.v{font-size:22px;font-weight:700}.no{color:var(--bad)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{border-bottom:1.5px solid var(--ink)}
+li{margin-bottom:10px;max-width:72ch}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.two,.three{grid-template-columns:minmax(0,1fr)}table{font-size:14px}}
+</style></head><body>
+<header class="hero">
+ <div>
+  <p><a href="../" style="color:inherit;font-weight:600">All study pages</a></p>
+  <h1>ECB repeats itself. GCM doesn’t.</h1>
+  <p>Both methods use the same AES cipher and the same key. ECB encrypts each 16-byte block on its own, so equal blocks stay equal. GCM mixes in a counter and adds a tag that exposes tampering.</p>
+  <label for="msg">Message to encrypt</label>
+  <input type="text" id="msg" maxlength="48" autocomplete="off" spellcheck="false">
+  <div class="row"><button class="pri" id="again">Encrypt again</button><button id="reset">Reset sample</button></div>
+  <p class="note">Every byte on this page is calculated live from your message, with a public demo key. Encrypting again gives GCM a new nonce.</p>
+ </div>
+ <div><div class="scroll" id="pic"></div><p id="find" aria-live="polite" style="margin:14px 0 0"></p></div>
+</header>
+
+<section class="pan">
+ <h2>Follow each method step by step</h2>
+ <p>These steps use the message above. A <mark>yellow block</mark> has an identical twin in the same row.</p>
+ <div class="row"><button id="mE" aria-pressed="true">ECB, 6 steps</button><button id="mG" aria-pressed="false">GCM, 9 steps</button><button id="all" aria-pressed="false">Show all steps</button></div>
+ <div class="scroll strip" id="strip"></div>
+ <div id="steps"></div>
+ <div class="row" id="nav"><button id="prev">Previous step</button><button id="next" class="pri">Next step</button></div>
+</section>
+
+<section>
+ <h2>Inside the AES box</h2>
+ <p>Both methods call this same routine. AES-128 scrambles one 16-byte block over 10 rounds, after an opening mix with the key. Here it processes the first block of your message.</p>
+ <label for="rnd" id="rl">Round</label>
+ <input type="range" id="rnd" min="0" max="10" value="1">
+ <p id="rt"></p>
+ <div class="scroll" id="aes"></div>
+</section>
+
+<section class="pan">
+ <h2>A picture survives ECB encryption</h2>
+ <p>The same image, encrypted both ways with the same key. Flat areas are made of equal blocks, so ECB leaves the outline readable.</p>
+ <div class="three">
+  <figure><canvas id="c0" width="160" height="100" role="img" aria-label="Original drawing of a payment card"></canvas><div class="big">Original</div>16,000 pixels in 4,000 blocks</figure>
+  <figure><canvas id="c1" width="160" height="100" role="img" aria-label="ECB output, where the card outline is still visible"></canvas><div class="big">ECB</div><span id="u1"></span></figure>
+  <figure><canvas id="c2" width="160" height="100" role="img" aria-label="GCM output, which looks like random noise"></canvas><div class="big">GCM</div><span id="u2"></span></figure>
+ </div>
+</section>
+
+<section>
+ <h2>Tamper with a payment</h2>
+ <p>An attacker without the key can still edit encrypted bytes in transit. This sample payment has three blocks: sender, receiver, amount.</p>
+ <div class="row"><button id="t0" aria-pressed="true">Leave it alone</button><button id="t1" aria-pressed="false">Swap sender and receiver</button><button id="t2" aria-pressed="false">Flip one bit</button></div>
+ <div class="two" id="tam" aria-live="polite"></div>
+</section>
+
+<section class="pan">
+ <h2>The differences that matter</h2>
+ <table><thead><tr><th scope="col">Question</th><th scope="col">ECB</th><th scope="col">GCM</th></tr></thead><tbody>
+ <tr><td>What goes through AES?</td><td>The message itself</td><td>A counter; the result is XORed with the message</td></tr>
+ <tr><td>Same message twice?</td><td>Same output</td><td>Different output, given a new nonce</td></tr>
+ <tr><td>Notices changes?</td><td>No</td><td>Yes, through the tag</td></tr>
+ <tr><td>Padding?</td><td>Needed, 1 to 16 bytes with PKCS#7</td><td>None</td></tr>
+ <tr><td>Extra bytes to store?</td><td>Padding only</td><td>28: a 12-byte nonce and a 16-byte tag</td></tr>
+ </tbody></table>
+</section>
+
+<section>
+ <h2>Rules when moving from ECB to GCM</h2>
+ <ol>
+ <li><b>Never reuse a nonce with the same key.</b> Reuse reveals how two messages differ and can let an attacker forge tags. Generate a fresh nonce for every encryption.</li>
+ <li><b>Check the tag before using any decrypted data.</b> If it doesn’t match, discard everything.</li>
+ <li><b>Mark the format.</b> A version byte lets the receiver tell old ECB data from new GCM data while both exist.</li>
+ <li><b>Make room for 28 more bytes</b> in database columns and API fields.</li>
+ <li><b>Leave card-specification cryptography alone.</b> Card cryptograms and MACs may use single-block ECB as a building block, and changing them breaks compatibility.</li>
+ </ol>
+ <p class="note">The AES code on this page is for teaching only. In an app, use a vetted library, such as CryptoKit’s AES.GCM on iOS.</p>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),SAMPLE='PAY 500 TO RAHIMPAY 500 TO RAHIMREF 2026-12';
+const enc=s=>[...new TextEncoder().encode(s)],hx=b=>b.toString(16).padStart(2,'0'),hex=a=>a.map(hx).join('');
+const un=h=>h.match(/../g).map(x=>parseInt(x,16)),xor=(a,b)=>a.map((x,i)=>x^b[i]);
+const split=a=>{const r=[];for(let i=0;i<a.length;i+=16)r.push(a.slice(i,i+16));return r};
+const show=a=>a.map(b=>b>31&&b<127?String.fromCharCode(b):'·').join('');
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// AES-128
+const xt=b=>((b<<1)^(b&128?27:0))&255,mu=(a,b)=>{let r=0;while(b){if(b&1)r^=a;a=xt(a);b>>=1}return r};
+const S=[],I=[];
+for(let i=0;i<256;i++){let v=0;if(i)for(let j=1;j<256;j++)if(mu(i,j)===1){v=j;break}
+ let s=99;for(let k=0;k<5;k++)s^=((v<<k)|(v>>(8-k)))&255;S[i]=s;I[s]=i}
+const expand=k=>{const w=[];for(let i=0;i<4;i++)w.push(k.slice(4*i,4*i+4));let rc=1;
+ for(let i=4;i<44;i++){let t=w[i-1].slice();if(i%4===0){t=[S[t[1]]^rc,S[t[2]],S[t[3]],S[t[0]]];rc=xt(rc)}w.push(xor(w[i-4],t))}
+ return Array.from({length:11},(_,r)=>w.slice(4*r,4*r+4).flat())};
+const shift=(s,d)=>s.map((_,i)=>s[(i+d*4*(i%4)+16)%16]);
+const mix=(s,m)=>s.map((_,i)=>{const c=i-i%4,r=i%4;return [0,1,2,3].reduce((a,j)=>a^mu(s[c+j],m[(j-r+4)%4]),0)});
+const E=(b,W,tr)=>{let s=xor(b,W[0]);tr&&tr.push({a:b,k:W[0],o:s});
+ for(let r=1;r<11;r++){const a=s,sb=s.map(x=>S[x]),sh=shift(sb,1),mc=r<10?mix(sh,[2,3,1,1]):sh;s=xor(mc,W[r]);tr&&tr.push({a,sb,sh,mc,k:W[r],o:s})}return s};
+const D=(b,W)=>{let s=xor(b,W[10]);for(let r=9;r>=0;r--){s=xor(shift(s,-1).map(x=>I[x]),W[r]);if(r)s=mix(s,[14,11,13,9])}return s};
+const KEY=un('2b7e151628aed2a6abf7158809cf4f3c'),W=expand(KEY),Z=Array(16).fill(0);
+const pad=a=>{const n=16-a.length%16;return a.concat(Array(n).fill(n))};
+const ecb=a=>split(pad(a)).map(b=>E(b,W));
+// GCM
+const big=a=>BigInt('0x'+hex(a)),ub=n=>un(n.toString(16).padStart(32,'0')),R=0xe1n<<120n;
+const gm=(x,y)=>{let z=0n;for(let i=127n;i>=0n;i--){if(x>>i&1n)z^=y;y=y&1n?(y>>1n)^R:y>>1n}return z};
+const fill=b=>b.concat(Array(16-b.length).fill(0)),ctr=(n,i)=>n.concat([i>>>24,i>>>16&255,i>>>8&255,i&255]);
+const len=n=>un((n*8).toString(16).padStart(16,'0'));
+const ghash=(aad,ct,H)=>{let x=0n;const out=[];const add=(b,t)=>{const p=ub(x);x=gm(x^big(b),big(H));out.push({b,t,p,o:ub(x)})};
+ split(aad).forEach(b=>add(fill(b),'Header'));split(ct).forEach((b,i)=>add(fill(b),'Ciphertext '+(i+1)));add(len(aad.length).concat(len(ct.length)),'Lengths');return out};
+const HDR=enc('v2');
+const gcm=(a,nonce,aad=HDR)=>{const H=E(Z,W),p=split(a),cs=p.map((_,i)=>ctr(nonce,i+2)),ks=cs.map(c=>E(c,W)),ct=p.map((b,i)=>xor(b,ks[i]));
+ const gh=ghash(aad,ct.flat(),H),j=ctr(nonce,1),ej=E(j,W);return {H,p,cs,ks,ct,gh,j,ej,tag:xor(gh.at(-1).o,ej)}};
+// drawing
+const reps=l=>{const h=l.map(hex);return h.map(x=>h.filter(y=>y===x).length>1)};
+const G=(b,cap='',o={})=>`<figure class="g ${o.c||''}"><figcaption>${cap}</figcaption><div>${b.map((x,i)=>`<span${o.pad!=null&&i>=o.pad?' class="pad"':''}>${hx(x)}</span>`).join('')}</div>${o.t?`<small>${esc(show(b))}</small>`:''}</figure>`;
+const rowOf=(l,cap,o={})=>{const r=reps(l);return `<div class="lane">${l.map((b,i)=>G(b,cap+' '+(i+1),{...o,c:r[i]?'rep':''})).join('')||'<span>Empty message, no blocks</span>'}</div>`};
+const lanes=(n,f)=>`<div class="lane">${Array.from({length:n},(_,i)=>`<div>${f(i)}</div>`).join('')||'<span>Empty message, no blocks</span>'}</div>`;
+const ar=t=>`<div class="ar">${t}</div>`,op=t=>`<div class="op">${t}</div>`,fl=(...x)=>`<div class="flow">${x.join('')}</div>`,sy=t=>`<span class="sym">${t}</span>`;
+let st={msg:SAMPLE,n:un('cafebabefacedbaddecaf888'),m:'E',i:{E:3,G:4},all:false,r:1,t:0},X;
+const calc=()=>{const a=enc(st.msg),p=split(pad(a));X={a,p,c:p.map(b=>E(b,W)),g:gcm(a,st.n)}};
+const STEPS={E:[
+ ['Read as bytes','Computers encrypt bytes, not letters. Each character becomes one or more numbers, written here in hexadecimal.',()=>`<div class="lane" style="gap:4px">${X.a.map(b=>`<div><span class="mono">${esc(show([b]))==' '?'␣':esc(show([b]))}</span>${ar('')}<b class="mono">${hx(b)}</b></div>`).join('')||'Empty message'}</div>`],
+ ['Split into blocks','AES only accepts 16 bytes at a time, so the message is cut into 16-byte blocks. The last one may be short.',()=>rowOf(split(X.a),'Block',{t:1})],
+ ['Pad the last block','The final block is filled up to 16 bytes. With PKCS#7, each added byte states how many were added. A message that already fits gets a whole extra block.',()=>{const r=reps(X.p),q=X.p.length-1;return `<div class="lane">${X.p.map((b,i)=>G(b,'Block '+(i+1),{t:1,c:r[i]?'rep':'',pad:i===q?X.a.length%16:null})).join('')}</div>`}],
+ ['Encrypt each block','Every block goes through AES alone, with the same key. Nothing links a block to its position or its neighbours, so equal input gives equal output.',()=>{const r=reps(X.p);return lanes(X.p.length,i=>G(X.p[i],'Block '+(i+1),{t:1,c:r[i]?'rep':''})+ar('')+op('AES<br>same key')+ar('')+G(X.c[i],'Output '+(i+1),{c:r[i]?'rep':''}))}],
+ ['Join the output','The encrypted blocks are placed end to end. This is all that gets sent: no nonce and no tag.',()=>rowOf(X.c,'Output')+`<p class="mono" style="margin-top:14px">${hex(X.c.flat())}</p>`],
+ ['Decrypt','The receiver runs AES backwards on each block with the same key, then removes the padding. Nothing here can reveal that a block was moved, copied or changed.',()=>{const r=reps(X.c);return lanes(X.c.length,i=>G(X.c[i],'Received '+(i+1),{c:r[i]?'rep':''})+ar('')+op('AES reversed<br>same key')+ar('')+G(D(X.c[i],W),'Block '+(i+1),{t:1,c:r[i]?'rep':''}))}]
+],G:[
+ ['Gather the inputs','GCM needs a secret key, a 12-byte nonce that is never reused with that key, and the message. It can also protect a header that stays readable, here the text “v2”.',()=>fl(G(KEY,'Key (secret)',{c:'key'}),G(st.n,'Nonce (public)'),G(HDR,'Header (public)',{t:1}))+`<div class="lab">Message</div>`+rowOf(X.g.p,'Block',{t:1})],
+ ['Make the hash key H','AES encrypts a block of 16 zeros. The secret result, H, is used later to calculate the tag.',()=>fl(G(Z,'Zeros'),sy('→'),op('AES<br>with key'),sy('→'),G(X.g.H,'Hash key H',{c:'key'}))],
+ ['Build counter blocks','Each message block gets its own counter block: the nonce followed by a 4-byte number. Number 1 is kept for the tag, so the message starts at 2. No two are alike.',()=>`<div class="lane">${G(X.g.j,'Tag, number 1',{pad:12})}${X.g.cs.map((c,i)=>G(c,`Block ${i+1}, no. ${i+2}`,{pad:12})).join('')}</div>`],
+ ['Encrypt the counters','AES encrypts the counters, not the message. The result is a keystream: random-looking bytes that differ for every block.',()=>lanes(X.g.cs.length,i=>G(X.g.cs[i],'Counter '+(i+2),{pad:12})+ar('')+op('AES<br>same key')+ar('')+G(X.g.ks[i],'Keystream '+(i+1),{c:'key'}))],
+ ['XOR with the message','Each message byte is combined with one keystream byte. Equal message blocks meet different keystream, so the outputs differ. Leftover keystream is dropped, so no padding is needed.',()=>{const r=reps(X.g.p),q=reps(X.g.ct);return lanes(X.g.p.length,i=>G(X.g.p[i],'Block '+(i+1),{t:1,c:r[i]?'rep':''})+sy('⊕')+G(X.g.ks[i].slice(0,X.g.p[i].length),'Keystream '+(i+1),{c:'key'})+ar('')+G(X.g.ct[i],'Ciphertext '+(i+1),{c:q[i]?'rep':''}))}],
+ ['Chain the hash','GHASH folds in the header, every ciphertext block, then their lengths. Each result feeds the next one, so changing or moving any block changes the final value.',()=>lanes(X.g.gh.length,i=>{const h=X.g.gh[i];return G(h.p,i?'Previous result':'Start at zero')+sy('⊕')+G(h.b,h.t)+ar('')+op('Multiply by H')+ar('')+G(h.o,i===X.g.gh.length-1?'Final hash':'Result '+(i+1))})],
+ ['Seal the tag','The final hash is XORed with the encrypted form of counter 1. The result is the 16-byte tag, which can’t be produced without the key.',()=>fl(G(X.g.gh.at(-1).o,'Final hash'),sy('⊕'),G(X.g.ej,'AES of counter 1',{c:'key'}),sy('='),G(X.g.tag,'Tag'))],
+ ['Pack the output','The nonce, ciphertext and tag travel together. The nonce and tag aren’t secret. The header is sent readable alongside them.',()=>`<div class="lane">${G(st.n,'Nonce, 12 bytes')}${X.g.ct.map((b,i)=>G(b,'Ciphertext '+(i+1))).join('')}${G(X.g.tag,'Tag, 16 bytes',{c:'key'})}</div>`],
+ ['Check, then decrypt','The receiver recalculates the tag first. Only if both tags match does it rebuild the keystream and XOR it away. If they differ, it rejects the whole message.',()=>fl(G(X.g.tag,'Received tag'),sy('='),G(gcm(X.a,st.n).tag,'Recalculated tag'),`<b>Match, so decrypt</b>`)+'<div style="height:20px"></div>'+lanes(X.g.ct.length,i=>G(X.g.ct[i],'Ciphertext '+(i+1))+sy('⊕')+G(X.g.ks[i].slice(0,X.g.ct[i].length),'Keystream '+(i+1),{c:'key'})+ar('')+G(xor(X.g.ct[i],X.g.ks[i]),'Block '+(i+1),{t:1}))]
+]};
+const hero=()=>{$('pic').innerHTML='<div class="lab">Message, with padding for ECB</div>'+rowOf(X.p,'Block',{t:1})+'<div class="lab">ECB output</div>'+rowOf(X.c,'Output')+'<div class="lab">GCM ciphertext</div>'+rowOf(X.g.ct,'Output');
+ const n=reps(X.c).filter(Boolean).length;$('find').innerHTML=n?`<b>${n} of ${X.c.length} ECB blocks are identical.</b> Anyone watching can see that part of the message repeats, without the key.`:'<b>No repeated blocks in this message.</b> ECB would still give this exact output every time you encrypt it.'};
+const strip=()=>{$('strip').innerHTML=STEPS[st.m].map((s,i)=>`<button data-i="${i}">${i+1}. ${s[0]}</button>`).join('')};
+const steps=()=>{const L=STEPS[st.m],c=st.i[st.m];$('steps').innerHTML=L.map((s,i)=>st.all||i===c?`<div class="step"><h3>${i+1}. ${s[0]}</h3><p>${s[1]}</p><div class="scroll">${s[2]()}</div></div>`:'').join('');
+ [...$('strip').children].forEach((b,i)=>i===c&&!st.all?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+ $('strip').hidden=$('nav').hidden=st.all;$('strip').style.display=$('nav').style.display=st.all?'none':'';
+ $('prev').disabled=c===0;$('next').disabled=c===L.length-1;$('mE').setAttribute('aria-pressed',st.m==='E');$('mG').setAttribute('aria-pressed',st.m==='G');$('all').setAttribute('aria-pressed',st.all)};
+const go=i=>{st.i[st.m]=Math.max(0,Math.min(STEPS[st.m].length-1,i));steps();const b=$('strip').children[st.i[st.m]],s=$('strip');s.scrollLeft=b.offsetLeft-s.offsetLeft-16};
+const aes=()=>{const t=[];E(X.p[0],W,t);const q=t[st.r],c={c:'col'};$('rnd').value=st.r;$('rl').textContent=st.r?`Round ${st.r} of 10`:'Opening mix, before round 1';
+ $('rt').textContent=st.r===0?'The block is XORed with the first round key. Bytes fill the grid column by column.':st.r===10?'The last round skips the column mixing. Its result is the encrypted block.':'Swap each byte using a fixed table, slide the rows left by 0, 1, 2 and 3, blend each column, then XOR with this round’s key.';
+ $('aes').innerHTML=st.r?fl(G(q.a,'Start',c),sy('→'),G(q.sb,'Swap bytes',c),sy('→'),G(q.sh,'Shift rows',c),...(st.r<10?[sy('→'),G(q.mc,'Mix columns',c)]:[]),sy('⊕'),G(q.k,'Round key '+st.r,{c:'col key'}),sy('='),G(q.o,'Result',c)):fl(G(q.a,'Message block 1',c),sy('⊕'),G(q.k,'Round key 0',{c:'col key'}),sy('='),G(q.o,'Result',c))};
+const image=()=>{const x=$('c0').getContext('2d');const f=(c,...r)=>{x.fillStyle=c;x.fillRect(...r)};
+ f('#ffd84a',0,0,160,100);f('#34495a',20,16,120,68);f('#101418',20,28,120,12);f('#ffffff',32,50,24,18);f('#34495a',40,50,4,18);f('#ffffff',68,52,56,5);f('#ffffff',68,63,32,5);
+ const d=[...x.getImageData(0,0,160,100).data],B=split(d),nonce=un('000102030405060708090a0b');
+ const put=(id,l,u)=>{const im=new ImageData(160,100);l.flat().forEach((v,i)=>im.data[i]=i%4===3?255:v);$(id).getContext('2d').putImageData(im,0,0);const s=new Set(l.map(hex)).size;$(u).textContent=s===l.length?`All ${s.toLocaleString('en')} blocks are different`:`Only ${s.toLocaleString('en')} different blocks among ${l.length.toLocaleString('en')}`};
+ const memo={};put('c1',B.map(b=>memo[hex(b)]??=E(b,W)),'u1');put('c2',B.map((b,i)=>xor(b,E(ctr(nonce,i+2),W))),'u2')};
+const PAY=enc('KARIM   AC-00171RAHIM   AC-00428BDT 500.00      '),PN=un('a1b2c3d4e5f60718293a4b5c');
+const tam=()=>{const e=ecb(PAY),g=gcm(PAY,PN),hit=l=>{l=l.map(b=>b.slice());if(st.t===1)[l[0],l[1]]=[l[1],l[0]];if(st.t===2)l[0][0]^=1;return l};
+ const pe=split(hit(e).map(b=>D(b,W)).flat().slice(0,48)),gc=hit(g.ct),nt=xor(ghash(HDR,gc.flat(),g.H).at(-1).o,g.ej),ok=hex(nt)===hex(g.tag);
+ const L=['From:   ','To:     ','Amount: '],txt=l=>esc(l.map((b,i)=>L[i]+show(b)).join('\n'));
+ $('tam').innerHTML=`<div><h3>ECB receiver</h3><div class="msg">${txt(pe)}</div><div class="v ${st.t?'no':''}">${st.t?'Decrypted with no error':'Decrypted correctly'}</div><p>${['The payment arrives as sent.','Sender and receiver have traded places, and decryption reports nothing wrong.','The first block turns to nonsense, but decryption itself raises no alarm.'][st.t]}</p></div>
+ <div><h3>GCM receiver</h3><div class="msg">${ok?txt(split(xor(gc.flat(),g.ks.flat()))):'No data released'}</div><div class="v">${ok?'Tag matches, decrypted':'Rejected, tag doesn’t match'}</div><p>Received tag <code>${hex(g.tag)}</code><br>Recalculated <code>${hex(nt)}</code></p></div>`;
+ [0,1,2].forEach(i=>$('t'+i).setAttribute('aria-pressed',st.t===i))};
+const main=()=>{calc();hero();steps();aes()};
+const boot=d=>{if(d&&d.st)st={...st,...d.st};$('msg').value=st.msg;strip();main();image();tam()};
+$('msg').addEventListener('input',e=>{st.msg=e.target.value;main()});
+$('again').onclick=()=>{st.n=[...crypto.getRandomValues(new Uint8Array(12))];main()};
+$('reset').onclick=()=>{st.msg=$('msg').value=SAMPLE;main()};
+$('mE').onclick=()=>{st.m='E';strip();steps()};$('mG').onclick=()=>{st.m='G';strip();steps()};
+$('all').onclick=()=>{st.all=!st.all;steps()};
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+$('prev').onclick=()=>go(st.i[st.m]-1);$('next').onclick=()=>go(st.i[st.m]+1);
+$('rnd').oninput=e=>{st.r=+e.target.value;aes()};
+[0,1,2].forEach(i=>$('t'+i).onclick=()=>{st.t=i;tam()});
+self.AESDEMO={ecb,gcm,D,W,KEY,hex,enc,split,HDR,get st(){return st}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
