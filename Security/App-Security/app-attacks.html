@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Four ways apps are attacked</title>
+<meta name="description" content="See how decompiling, interception, code injection and repackaging work, and which defences stop or slow each one.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header class="hero"><div><h1>Four ways to attack an app you can hold</h1><p>Each attack asks for a different defence, and no single defence covers them all. Pick an attack, then switch defences on to see what changes.</p><div class="row" id="at"></div><div id="df"></div></div>
+<div class="box" aria-live="polite"><h3 id="t"></h3><p id="d"></p><p><b>What the attacker gains:</b> <span id="g"></span></p><div class="big" id="r"></div><ul id="w"></ul></div></header>
+<section class="pan"><h2>Change the app, and its signature breaks</h2><p>Every Android and iOS app is signed by its developer. Edit one character of this small “app” and check it. Then sign it again as the attacker.</p>
+<div class="two"><div><label for="code">App contents</label><input type="text" id="code" autocomplete="off" value="if (pin == correct) openVault();" maxlength="80"><div class="row"><button id="s1">Sign as the developer</button><button id="s2">Sign as the attacker</button></div></div>
+<div class="box" role="status"><p><b>Signature matches contents:</b> <span id="v1" class="v"></span></p><p><b>Signed by the real developer:</b> <span id="v2" class="v"></span></p><p id="v3"></p></div></div><p class="note">Signed live in your browser with ECDSA P-256. A new pair of keys is made each time the page loads.</p></section>
+<section><h2>What each attack looks like</h2><div class="two">
+<div class="box"><h3>1. Decompile</h3><p>Tools turn a package back into readable code. Business logic, addresses and hidden keys come out. An Android package gives back code close to the original. A native iOS app gives machine code, which takes more work to read.</p><p><b>So:</b> ship no secrets, keep valuable logic on the server, and obfuscate the rest.</p></div>
+<div class="box"><h3>2. Payload interception</h3><p>A proxy such as Burp Suite sits between the app and the server. The attacker owns the phone, so they can tell it to trust the proxy. They can then read and change every request.</p><p><b>So:</b> HTTPS protects the user from strangers, not the server from the user. Check every value on the server.</p></div>
+<div class="box"><h3>3. Code injection</h3><p>Frida and similar tools attach to a running app and replace its functions. A check that returns “rooted” can be made to return “fine”. The file on disk never changes.</p><p><b>So:</b> run several checks in different places, and don’t let one yes or no in the app decide anything important.</p></div>
+<div class="box"><h3>4. Modified package</h3><p>Someone unpacks the app, removes a check or adds spyware, signs it with their own key and shares it. Users may install it believing it’s real.</p><p><b>So:</b> check the signer, use attestation, and tell users to install only from the official store.</p></div></div></section>
+<section class="pan"><h2>What certificate pinning adds</h2><p>Normally an app accepts a certificate from any authority the phone trusts. With pinning, it accepts only the keys you list. A proxy’s certificate is then refused, even if the phone trusts it.</p><ul><li>Pinning can be removed by a modified app or by injected code, so treat it as a hurdle.</li><li>Always ship a backup pin. If your only pinned key changes, every installed app loses its connection.</li><li>Android apps that target version 7.0 or later already ignore certificates added by the user, unless the app allows them.</li></ul></section>
+<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const D=['Obfuscation','Certificate pinning','Attestation','Runtime checks','Server-side checks'];
+// Each effect is [kind, text]. Kinds: slow, catch, limit. Missing means no effect.
+const A=[['Decompile','The attacker opens the package on their own computer and reads the code.','business logic, server addresses and any key left inside.',{0:['slow','Names and structure are hidden, so reading takes much longer.'],4:['limit','Logic kept on the server isn’t in the package at all.']}],
+['Intercept traffic','The attacker routes their own phone through a proxy and reads or edits each request.','a full map of the API, and the power to change amounts and IDs.',{1:['slow','The proxy’s certificate is refused until the pin is removed.'],2:['catch','A verdict tied to the request exposes values changed afterwards.'],3:['slow','May notice that the pinning code has been replaced.'],4:['limit','Changed prices, IDs and limits are rejected.']}],
+['Inject code','The attacker attaches a tool such as Frida and rewrites functions in memory.','control of any decision that the app makes for itself.',{0:['slow','Harder to find the function worth replacing.'],2:['catch','Flags many rooted or unlocked phones, though it doesn’t see the injection itself.'],3:['catch','Spots known tools and hooks. A skilled attacker can remove the check.'],4:['limit','A fooled app still can’t break rules held on the server.']}],
+['Modify the package','The attacker edits the app, signs it with a new key and shares the copy.','a fake app that looks real, with checks removed or spyware added.',{0:['slow','Harder to find what to edit.'],2:['catch','The signer or package doesn’t match the store’s record.'],3:['slow','The app can check its own signature, but that check can be edited out too.'],4:['limit','A fake client gets no extra rights.']}]];
+let a=0;
+$('at').innerHTML=A.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('');
+$('df').innerHTML=D.map((x,i)=>`<label class="chk"><input type="checkbox" data-d="${i}">${x}</label>`).join('');
+const draw=()=>{const [t,d,g,f]=A[a],on=[...document.querySelectorAll('[data-d]:checked')].map(x=>+x.dataset.d),k=on.map(i=>f[i]?.[0]);
+[...$('at').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===a));$('t').textContent=t;$('d').textContent=d;$('g').textContent=g;
+const l=k.includes('limit'),c=k.includes('catch'),s=k.includes('slow');
+$('r').textContent=l&&(c||s)?'Contained, and harder to do':l?'Works, with limited damage':c?'Often caught':s?'Slower, but still works':'The attack works';
+$('w').innerHTML=on.length?on.map(i=>`<li><b>${D[i]}:</b> ${f[i]?f[i][1]:'No effect on this attack.'}</li>`).join(''):'<li>No defences are on.</li>'};
+$('at').onclick=e=>{const b=e.target.closest('button');if(b){a=+b.dataset.i;draw()}};$('df').onchange=draw;draw();
+const cs=globalThis.crypto?.subtle,say=(e,ok)=>{e.textContent=ok?'Yes':'No';e.classList.toggle('no',!ok)};
+if(!cs)$('v3').textContent='This demo needs a secure (https) page.';else(async()=>{
+const alg={name:'ECDSA',namedCurve:'P-256'},how={name:'ECDSA',hash:'SHA-256'},mk=()=>cs.generateKey(alg,false,['sign','verify']),dev=await mk(),bad=await mk(),b=()=>new TextEncoder().encode($('code').value);let sig,who;
+const check=async()=>{const ok=await cs.verify(how,who.publicKey,sig,b()),real=who===dev;say($('v1'),ok);say($('v2'),real);$('v3').textContent=!ok?'The phone refuses to install it, because the contents changed after signing.':real?'The phone installs it, and it can update the original app.':'The phone can install it as a new app, but not as an update over the original. Attestation reports an unknown version.'};
+const sign=async k=>{who=k;sig=await cs.sign(how,k.privateKey,b());check()};
+$('s1').onclick=()=>sign(dev);$('s2').onclick=()=>sign(bad);$('code').oninput=check;sign(dev)})();
+}
+</script><script src="../quiz.js?v=3"></script></body></html>

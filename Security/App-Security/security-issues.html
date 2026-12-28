@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Security issues in apps and servers</title>
+<meta name="description" content="Sort security issues by where they must be fixed, tamper with a request, and learn the OWASP Top 10.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header class="hero"><div><h1>The app is in the attacker’s hands. The server is in yours</h1><p>Anyone can copy an app, open it, change it and watch what it sends. Nobody outside should be able to do that to your server. So the app can protect the user’s data, but only the server can enforce the rules.</p><p>Where should each problem be fixed?</p></div>
+<div class="box"><p class="note" id="n"></p><h3 id="is" style="min-height:75px"></h3><div class="row" id="ch"><button data-a="app">Fix in the app</button><button data-a="server">Fix on the server</button></div><p id="fb" role="status" style="min-height:75px"></p><button id="nx" class="pri">Next issue</button></div></header>
+<section class="pan"><h2>Change a request and see who notices</h2><p>A shop app sends the price along with the order. The buyer controls the phone, so the buyer controls that number. Edit it, then switch the server check on.</p>
+<div class="two"><div><label for="pr">Price sent by the app (the real price is 1,200)</label><input type="number" id="pr" value="12" min="0" max="99999"><label class="chk" style="margin-top:12px"><input type="checkbox" id="sv">Server looks up the price itself</label><pre id="rq" style="margin-top:12px"></pre></div><div class="box" role="status"><h3>Server answer</h3><div class="big" id="an"></div><p id="wh"></p></div></div></section>
+<section><h2>What belongs on each side</h2><div class="two"><div class="box"><h3>App</h3><ul><li>Keep tokens in the Android Keystore or iOS Keychain, not in plain files.</li><li>Use HTTPS everywhere and reject bad certificates.</li><li>Keep personal data out of logs, screenshots and backups.</li><li>Ship no secrets. Anything in the package can be read.</li></ul></div><div class="box"><h3>Server</h3><ul><li>Check on every request that this user may do this action to this record.</li><li>Work out prices, limits and balances itself.</li><li>Treat all input as hostile, even from your own app.</li><li>Limit login and PIN attempts, and log what happens.</li></ul></div></div></section>
+<section class="pan"><h2>The ten most serious web risks</h2><p>OWASP, a non-profit security community, publishes this list. These are the 2025 categories, in order.</p><div class="scroll"><table style="min-width:560px"><thead><tr><th>Risk</th><th>In plain words</th><th>Main defence</th></tr></thead><tbody id="ow"></tbody></table></div></section>
+<section><h2>The four attacks on the app itself</h2><p>Someone with your app can decompile it, intercept its traffic, inject code while it runs, or repackage it. The next chapter, <a href="app-attacks.html">Four ways apps are attacked</a>, takes them one at a time.</p></section>
+<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const Q=[['The app hides the admin button, but the admin address answers anyone who calls it.','server','Hiding a button isn’t a permission check. The server must check the user’s role on every call.'],
+['The login token is saved in a plain text file on the phone.','app','The app chooses where to store it. The Keystore or Keychain is the right place.'],
+['Changing account 1001 to 1002 in a request shows another customer’s balance.','server','This is broken access control. Only the server knows who owns which account.'],
+['The app writes full card numbers to the device log.','app','The leak happens on the phone, so the app must stop writing them.'],
+['The app calculates the discount and the server accepts the result.','server','A buyer can change the number. The server must calculate it.'],
+['The app accepts any TLS certificate, even a fake one.','app','The app decides whom it trusts. The server can’t see that the app was fooled.'],
+['Search text is pasted straight into a database query.','server','This is SQL injection. Parameterized queries on the server keep text and commands apart.'],
+['A script can try every four-digit PIN.','server','An attacker’s script skips the app completely, so the limit has to be on the server.']];
+let i=0,right=0,done=false;
+const draw=()=>{done=false;$('n').textContent=`Issue ${i+1} of ${Q.length}`;$('is').textContent=Q[i][0];$('fb').textContent='';$('nx').disabled=true;$('nx').textContent=i===Q.length-1?'Start again':'Next issue';[...$('ch').children].forEach(b=>{b.disabled=false;b.setAttribute('aria-pressed',false)})};
+$('ch').onclick=e=>{const b=e.target.closest('button');if(!b||done)return;done=true;const ok=b.dataset.a===Q[i][1];right+=ok;b.setAttribute('aria-pressed',true);[...$('ch').children].forEach(x=>x.disabled=x!==b);$('fb').textContent=(ok?'Yes. ':'Not there. ')+Q[i][2]+(i===Q.length-1?` You got ${right} of ${Q.length}.`:'');$('nx').disabled=false};
+$('nx').onclick=()=>{i=(i+1)%Q.length;if(!i)right=0;draw()};draw();
+const order=()=>{const p=Number($('pr').value),s=$('sv').checked;$('rq').textContent=`POST /orders\n{\n  "item": "headphones",\n  "price": ${p}\n}`;$('an').textContent=`Charged ${(s?1200:p).toLocaleString('en-GB')}`;$('wh').textContent=s?(p===1200?'The numbers agree, and the server used its own.':'The sent price doesn’t match the catalogue. The server ignores it, and can record the attempt.'):(p<1200?`The server believed the app. The shop loses ${(1200-p).toLocaleString('en-GB')}.`:'The server believed the app. This time no harm was done, but only by luck.')};
+$('pr').oninput=$('sv').onchange=order;order();
+$('ow').innerHTML=[['Broken access control','People reach data or actions that aren’t theirs','Check ownership and role on every request'],['Security misconfiguration','Default passwords, open storage, debug pages left on','One hardened setup, applied automatically'],['Software supply chain failures','A library or build tool you rely on is compromised or out of date','Track, verify and update dependencies'],['Cryptographic failures','Sensitive data has weak encryption or none','TLS, authenticated ciphers, managed keys'],['Injection','Input is run as a command','Parameterized queries and safe output'],['Insecure design','The plan itself has a hole','Think through misuse before building'],['Authentication failures','Logins can be guessed, stolen or skipped','Multi-factor login and attempt limits'],['Software or data integrity failures','Updates or data are trusted without checking','Verify signatures'],['Security logging and alerting failures','Nobody notices an attack','Log key events and alert on them'],['Mishandling of exceptional conditions','Errors leave the system open','When something fails, refuse the action']].map((r,i)=>`<tr><td><b>${i+1}. ${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}
+</script><script src="../quiz.js?v=3"></script></body></html>

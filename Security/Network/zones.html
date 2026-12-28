@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>DMZ, MZ and core zone</title>
+<meta name="description" content="Send a request through network zones and see how far an attacker gets from each one.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header><h1>Zones keep one break‑in from becoming many</h1><p>A network is split into areas with a firewall between them. Pick where the attacker is standing. Yellow boxes are the ones they can open a connection to.</p><div class="row" id="wh"></div><label class="chk"><input type="checkbox" id="fl">Remove the zones and put everything on one flat network</label>
+<div class="scroll"><svg class="map" viewBox="0 0 1000 380" role="img" aria-label="Network map: internet, then firewall, then the DMZ with load balancer and web server, then an inner firewall, then the core zone with app service, database and server admin access. An admin network sits below."><rect class="zone" x="220" y="30" width="330" height="200"/><rect class="zone" x="640" y="30" width="350" height="330"/><text x="385" y="22">DMZ</text><text x="815" y="22">MZ, or core zone (private network)</text>
+<path d="M120 130H250M365 130H405M520 130H665M780 130H845"/><g class="zone"><path d="M185 60V200M595 60V340" stroke-width="5"/><text x="185" y="48">Firewall</text><text x="595" y="48">Firewall</text></g>
+<g data-n="net"><rect x="10" y="100" width="110" height="60"/><text x="65" y="135">Internet</text></g>
+<g data-n="lb"><rect x="250" y="100" width="115" height="60"/><text x="307" y="127">Load balancer</text><text x="307" y="147">port 443</text></g>
+<g data-n="web"><rect x="405" y="100" width="115" height="60"/><text x="462" y="127">Web server</text><text x="462" y="147">port 8443</text></g>
+<g data-n="app"><rect x="665" y="100" width="115" height="60"/><text x="722" y="127">App service</text><text x="722" y="147">port 9443</text></g>
+<g data-n="db"><rect x="845" y="100" width="125" height="60"/><text x="907" y="127">Database</text><text x="907" y="147">port 5432</text></g>
+<g data-n="os"><rect x="665" y="265" width="305" height="60"/><text x="817" y="292">Server admin (operating system)</text><text x="817" y="312">port 22</text></g>
+<g data-n="adm"><rect x="250" y="265" width="270" height="60"/><text x="385" y="300">Admin network, behind a VPN</text></g><path d="M520 295H665"/></svg></div>
+<div class="two"><div class="box" role="status"><div class="big" id="ct"></div><p id="ex"></p></div><div class="box"><h3>What this means</h3><p id="me"></p></div></div></header>
+<section class="pan"><h2>The three areas</h2><div class="three"><div class="box"><h3>Internet</h3><p>Anyone can be here, so nothing from it is trusted. All traffic meets a firewall first.</p></div><div class="box"><h3>DMZ</h3><p>The demilitarized zone holds only what the public must reach, such as the load balancer and web servers. Plan as if one of them will be hacked someday. Store no customer data here.</p></div><div class="box"><h3>MZ, or core zone</h3><p>The militarized zone is the private network behind the DMZ. Business services and databases live here. The internet has no direct route to it.</p></div></div></section>
+<section><h2>Public and private ports of the core zone</h2><p>“Public” here doesn’t mean open to the internet. It means open to the next zone out.</p><div class="scroll"><table style="min-width:520px"><thead><tr><th>Port</th><th>Who may connect</th><th>Why</th></tr></thead><tbody><tr><td><b>Public:</b> app service</td><td>Web servers in the DMZ</td><td>Customer requests need one way in</td></tr><tr><td><b>Private:</b> database</td><td>The app service only</td><td>No outside zone needs raw data</td></tr><tr><td><b>Private:</b> operating system</td><td>The admin network only</td><td>It gives full control of the machine</td></tr></tbody></table></div></section>
+<section class="pan"><h2>Follow one request</h2><ol class="walk" id="st"></ol><div class="row"><button id="bk">Back</button><button id="nx" class="pri">Next step</button></div></section>
+<section><h2>Traffic going out needs rules too</h2><p>After a break-in, malware usually calls home for instructions or sends stolen data out. A core server that can’t open connections to the internet makes both much harder.</p><ul><li>Block outgoing traffic by default, and list the few addresses that are needed.</li><li>Send it through a proxy or gateway in the DMZ, where it can be checked and logged.</li><li>Never connect the core zone straight to a partner. <a href="bank-links.html">Connecting banks and partners</a> shows how it’s done.</li></ul></section>
+<section class="pan"><h2>Zones aren’t enough alone</h2><p>In the zoned map, a hacked web server can still call the app service. So the app service must check every request as well. This idea is called zero trust: being inside the network doesn’t prove who you are.</p></section>
+<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const N={net:'the internet',lb:'the load balancer',web:'the web server',app:'the app service',db:'the database',os:'the server admin port',adm:'the admin network'};
+const G={net:['lb'],web:['app'],app:['db'],adm:['os']},all=['lb','web','app','db','os'];
+const T={net:['An outsider','Only the front door is open. Everything else is out of reach, even if its address is known.'],web:['Inside a hacked web server','One step inward is possible, and only to the app service. The database still can’t be reached directly, and the firewall can raise an alarm on every other attempt.'],app:['Inside the app service','This is serious, because the app service may read data. Limit its database account to the tables and actions it needs.'],adm:['Inside the admin network','This gives control of the servers. Protect it with a VPN, multi-factor login and recorded sessions.']};
+let w='net';$('wh').innerHTML=Object.entries(T).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
+const join=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
+const draw=()=>{const f=$('fl').checked,h=f?all.filter(x=>x!==w):G[w];[...$('wh').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===w));
+document.querySelectorAll('[data-n]').forEach(g=>g.setAttribute('class',g.dataset.n===w?'from':h.includes(g.dataset.n)?'hit':''));
+document.querySelectorAll('.map .zone').forEach(z=>z.style.opacity=f?.15:1);
+$('ct').textContent=`${h.length} of ${all.length-(all.includes(w)?1:0)} reachable`;$('ex').textContent=`From ${N[w]}, the attacker can connect to ${join(h.map(x=>N[x]))}.`;
+$('me').textContent=f?'With no zones, every service faces the attacker at once. One weak password or old version anywhere is enough.':T[w][1]};
+$('wh').onclick=e=>{const b=e.target.closest('button');if(b){w=b.dataset.k;draw()}};$('fl').onchange=draw;draw();
+const L=['A customer’s phone sends an HTTPS request to the public address.','The outer firewall allows it, because it is for port 443 on the load balancer.','The load balancer opens the encryption and passes the request to a healthy web server in the DMZ.','The web server checks the shape of the request and calls the app service. The inner firewall allows that one path.','The app service checks who the user is and what they may do.','The app service reads the database. Only it may do so.','The answer goes back along the same path. The customer never sees an inside address.'];let s=0;
+const walk=()=>{$('st').innerHTML=L.map((t,i)=>`<li class="${i<s?'did':i===s?'now':''}"${i===s?' aria-current="step"':''}>${i+1}. ${t}</li>`).join('');$('bk').disabled=!s;$('nx').disabled=s===L.length-1};$('nx').onclick=()=>{s++;walk()};$('bk').onclick=()=>{s--;walk()};walk();
+}
+</script><script src="../quiz.js?v=3"></script></body></html>

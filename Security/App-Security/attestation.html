@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Integrity and attestation</title>
+<meta name="description" content="Follow an attestation check from app to server, and see which attacks it catches and which it misses.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header class="hero"><div><h1>Ask the phone maker, not the app</h1><p>A modified app can lie about itself. Attestation gets a signed answer from Google or Apple instead: is this the real app, on a real device? Your server reads the answer and decides.</p><label for="sc">Who is calling?</label><select id="sc"></select><div class="row"><button id="bk">Back</button><button id="nx" class="pri">Next step</button></div></div>
+<div><ol class="walk" id="st"></ol></div></header>
+<section class="pan"><h2>What the server checks</h2><p>These are the fields in a Google Play Integrity verdict. The table shows the final result for the caller you picked.</p><div class="scroll"><table style="min-width:560px"><thead><tr><th>Check</th><th>Value received</th><th>Result</th></tr></thead><tbody id="tb"></tbody></table></div><p class="big" id="de" role="status"></p><p id="wy"></p></section>
+<section><h2>Android and iOS do it differently</h2><div class="scroll"><table style="min-width:600px"><thead><tr><th></th><th>Play Integrity (Android)</th><th>App Attest (iOS)</th></tr></thead><tbody>
+<tr><td><b>Who vouches</b></td><td>Google Play</td><td>Apple</td></tr><tr><td><b>How it works</b></td><td>The app gets an encrypted verdict token for a request.</td><td>The Secure Enclave makes a key and Apple certifies it once. That key then signs later requests.</td></tr><tr><td><b>Who checks</b></td><td>Your server, by asking Google to decode the token or with its own keys.</td><td>Your server, by checking Apple’s certificate chain and then each signature.</td></tr><tr><td><b>Tied to the request by</b></td><td><code>requestHash</code>, or <code>nonce</code> in classic requests</td><td>A server challenge included in the signed data</td></tr><tr><td><b>Stops replay with</b></td><td>The hash or nonce, plus the time of the request</td><td>A fresh challenge and a counter that must always rise</td></tr></tbody></table></div></section>
+<section class="pan"><h2>What it solves, and what it doesn’t</h2><div class="scroll"><table style="min-width:520px"><thead><tr><th>Attack</th><th>Does attestation help?</th></tr></thead><tbody>
+<tr><td><b>Modified package</b></td><td>Yes. This is its main job: the signer or package won’t match.</td></tr><tr><td><b>Code injection</b></td><td>Partly. It flags many rooted or unlocked devices, but it doesn’t watch the app while it runs.</td></tr><tr><td><b>Payload interception</b></td><td>Partly. Tying the verdict to the request exposes changed values. It doesn’t hide the traffic.</td></tr><tr><td><b>Decompiling</b></td><td>No. Reading a package happens on the attacker’s computer, with no check to fail.</td></tr><tr><td><b>Stolen password or scam</b></td><td>No. The app and the phone are both genuine.</td></tr></tbody></table></div></section>
+<section><h2>Use the answer well</h2><ol><li><b>Decide on the server.</b> If the app reads the verdict, an attacker can change what it does next.</li><li><b>Check at moments that matter,</b> such as login, adding a device or sending money.</li><li><b>Respond in steps.</b> Ask for extra proof or lower the limits before you block. Real customers sometimes have old or unusual phones.</li><li><b>Plan for outages.</b> Decide in advance what happens when Google or Apple can’t answer.</li><li><b>Keep the other defences.</b> Some modified devices manage to pass, so attestation is one signal among several.</li></ol></section>
+<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const ok='PLAY_RECOGNIZED',dv='MEETS_DEVICE_INTEGRITY',li='LICENSED';
+// name, app, device, licence, hash ok, fresh, decision, reason, note for step 3
+const C=[['The genuine app on a normal phone',ok,dv,li,1,1,'Allow','Everything matches.','The app and phone both look right.'],
+['A modified copy of the app','UNRECOGNIZED_VERSION',dv,'UNLICENSED',1,1,'Refuse','The signing certificate or package doesn’t match Google Play’s record.','The signer isn’t the one Google Play knows.'],
+['The genuine app on a rooted phone','UNEVALUATED','(empty)','UNEVALUATED',1,1,'Limit or refuse','The device didn’t pass, so Google didn’t assess the app either.','The device can’t be trusted.'],
+['An old token sent again',ok,dv,li,0,0,'Refuse','The token was real once, but it belongs to an earlier request.','Nothing new is checked. The attacker reuses a saved token.'],
+['A request changed on the way',ok,dv,li,0,1,'Refuse','The amount was edited after the check, so the hash no longer matches.','The app and phone look right. The change comes later.'],
+['A thief with a stolen password',ok,dv,li,1,1,'Allow, so other checks must catch it','The app and phone are genuine. Attestation says nothing about the person holding it.','The app and phone both look right.']];
+$('sc').innerHTML=C.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');let s=0;
+const draw=()=>{const c=C[+$('sc').value],T=['The user asks to send money. The app hashes the request details.','The app asks Google Play for a verdict on that hash.','Google Play checks the app and device. '+c[8],'The app sends the request and the encrypted token to your server.','Your server has the token decoded and checks each field.',`Your server decides: ${c[6].toLowerCase()}.`];
+$('st').innerHTML=T.map((t,i)=>`<li class="${i<s?'did':i===s?'now':''}"${i===s?' aria-current="step"':''}>${i+1}. ${t}</li>`).join('');$('bk').disabled=!s;$('nx').disabled=s===5;
+$('tb').innerHTML=[['Is it our app?','<code>'+c[1]+'</code>',c[1]===ok],['Is the device genuine?','<code>'+c[2]+'</code>',c[2]===dv],['Did the user get it from Google Play?','<code>'+c[3]+'</code>',c[3]===li],['Does the hash match this request?',c[4]?'Same hash':'Different hash',c[4]],['Is it recent?',c[5]?'A few seconds old':'Two days old',c[5]]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[2]?'':'no'}"><b>${r[2]?'Pass':'Fail'}</b></td></tr>`).join('');
+$('de').textContent=c[6];$('wy').textContent=c[7]};
+$('sc').onchange=()=>{s=0;draw()};$('nx').onclick=()=>{s++;draw()};$('bk').onclick=()=>{s--;draw()};draw();
+}
+</script><script src="../quiz.js?v=3"></script></body></html>

@@ -28,6 +28,3 @@ const lanes=(n,f)=>`<div class="lane">${Array.from({length:n},(_,i)=>`<div>${f(i
 const ar=t=>`<div class="ar">${t}</div>`,op=t=>`<div class="op">${t}</div>`,fl=(...x)=>`<div class="flow">${x.join('')}</div>`,sy=t=>`<span class="sym">${t}</span>`;
 
 const press=(ids,on)=>ids.forEach(i=>$(i).setAttribute('aria-pressed',i===on));
-const chs=PAGES.filter(p=>p.topic==='Cryptography'),at=chs.findIndex(p=>location.pathname.replace(/\.html$/,'').endsWith(p.url.replace(/\.html$/,''))),file=p=>p.url.split('/').pop();
-document.querySelector('h1').insertAdjacentHTML('beforebegin',`<p style="margin:0 0 8px;font-weight:600">Chapter ${at+1} of ${chs.length}</p>`);
-document.querySelector('section:last-of-type').insertAdjacentHTML('afterend',`<footer>${[[at-1,'Previous'],[at+1,'Next']].map(([i,t])=>chs[i]?`<a href="${file(chs[i])}"><span>${t} chapter</span><b>${chs[i].chapter}. ${chs[i].title}</b></a>`:'<span></span>').join('')}</footer>`);

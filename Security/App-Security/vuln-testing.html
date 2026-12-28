@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Vulnerability testing</title>
+<meta name="description" content="Score a weakness with CVSS, and learn the steps of a security test from scope to retest.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header class="hero"><div><h1>Find the holes before someone else does</h1><p>Testing finds weaknesses. Scoring tells you which to fix first. Pick an example or set each answer yourself to get a CVSS 3.1 score.</p><div class="row" id="ex"></div><div class="big" id="sc" role="status"></div><p class="msg" id="ve"></p><p class="note">CVSS measures how severe a weakness is, not how likely an attack is. A newer version, 4.0, adds more detail, and many reports still use 3.1.</p></div><div id="f"></div></header>
+<section class="pan"><h2>Get permission first</h2><p>Testing a system without the owner’s written permission is a crime in many countries, even if you mean well. Agree on these points before you touch anything.</p><div class="three"><div class="box"><h3>What’s in scope</h3><p>Exact apps, addresses and accounts. Systems run by partners need the partner’s permission.</p></div><div class="box"><h3>What’s allowed</h3><p>Dates, hours and banned actions, such as overloading a service or opening real customer records.</p></div><div class="box"><h3>Whom to call</h3><p>A contact on both sides, for when something breaks or a serious hole appears mid-test.</p></div></div></section>
+<section><h2>The steps of a test</h2><div class="row" id="ph"></div><div class="box" aria-live="polite"><h3 id="pt"></h3><p id="pd"></p><p><b>You finish with:</b> <span id="po"></span></p></div></section>
+<section class="pan"><h2>A scan isn’t a penetration test</h2><div class="scroll"><table style="min-width:560px"><thead><tr><th></th><th>Vulnerability scan</th><th>Penetration test</th></tr></thead><tbody><tr><td><b>Done by</b></td><td>Mostly a tool</td><td>A person, with tools</td></tr><tr><td><b>Finds</b></td><td>Known problems, such as old versions and weak settings</td><td>Logic flaws, and small problems that combine into a big one</td></tr><tr><td><b>Weak spot</b></td><td>False alarms, and no sense of your business rules</td><td>Covers only what fits in the time</td></tr><tr><td><b>How often</b></td><td>Every build or every week</td><td>Before big releases, and at least yearly for many firms</td></tr></tbody></table></div></section>
+<section><h2>What to check in a mobile app</h2><p>The OWASP MASVS standard groups app security into eight areas. Its partner guide, the MASTG, describes how to test them.</p><div class="scroll"><table style="min-width:520px"><thead><tr><th>Area</th><th>A question to ask</th></tr></thead><tbody id="ms"></tbody></table></div></section>
+<section class="pan"><h2>What to check on the server</h2><ul><li><b>Access:</b> log in as test user A and ask for test user B’s record. You should be refused.</li><li><b>Roles:</b> call an admin address with an ordinary account.</li><li><b>Values:</b> send a negative amount, a huge one, and a price that differs from the catalogue.</li><li><b>Order:</b> skip a step, such as confirming a payment without the one-time code.</li><li><b>Repeats:</b> send the same payment twice, one after the other and at the same moment.</li><li><b>Limits:</b> enter the wrong PIN several times and see whether it locks.</li></ul></section>
+<section><h2>Write a finding someone can fix</h2><pre>Title       Any customer can read another customer’s statement
+Severity    Medium, CVSS 6.5
+            CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N
+Where       GET /statements/{id}
+Steps       1. Log in as test user A.
+            2. Request a statement that belongs to test user B.
+            3. The server returns it.
+Impact      Names, balances and transactions of all customers.
+Fix         Check that the statement belongs to the logged-in user.
+Retest      Repeat step 2. Expect “403 Forbidden” or “404 Not Found”.</pre><p>The score says medium, but leaking every customer’s statements may be urgent for a bank. Use the score as a start, then add what you know about the business.</p></section>
+<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const M=[['AV','Where can the attacker be?',[['N','Anywhere online',.85],['A','Same network',.62],['L','On the device',.55],['P','Holding it',.2]]],['AC','How hard is it?',[['L','Easy to repeat',.77],['H','Needs special conditions',.44]]],['PR','Is a login needed?',[['N','None',.85],['L','Ordinary user',.62],['H','Administrator',.27]]],['UI','Must a victim do something?',[['N','No',.85],['R','Yes',.62]]],['S','Does it spread to other systems?',[['U','No',0],['C','Yes',1]]],...[['C','Is data exposed?'],['I','Can data be changed?'],['A','Does the service stop?']].map(x=>[...x,[['N','No',0],['L','Partly',.22],['H','Fully',.56]]])];
+const X=[['Read another customer’s data','NLLNUHNN'],['SQL injection, no login','NLNNUHHH'],['Token in a log on a phone you hold','PLNNUHNN']];
+$('f').innerHTML='<div class="two" style="gap:14px 20px">'+M.map(m=>`<div><label for="m${m[0]}">${m[1]}</label><select id="m${m[0]}" style="width:100%">${m[2].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`).join('')+'</div>';
+$('ex').innerHTML=X.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('');
+const up=x=>{const n=Math.round(x*1e5);return n%1e4===0?n/1e5:(Math.floor(n/1e4)+1)/10};
+const draw=()=>{const v={};for(const m of M)v[m[0]]=m[2].find(o=>o[0]===$('m'+m[0]).value);const ch=v.S[0]==='C',pr=ch?{N:.85,L:.68,H:.5}[v.PR[0]]:v.PR[2],iss=1-(1-v.C[2])*(1-v.I[2])*(1-v.A[2]),im=ch?7.52*(iss-.029)-3.25*(iss-.02)**15:6.42*iss,ex=8.22*v.AV[2]*v.AC[2]*pr*v.UI[2],b=im<=0?0:up(Math.min((ch?1.08:1)*(im+ex),10));
+const code=M.map(m=>v[m[0]][0]).join('');[...$('ex').children].forEach((e,i)=>e.setAttribute('aria-pressed',X[i][1]===code));
+$('sc').textContent=`${b.toFixed(1)} ${b===0?'None':b<4?'Low':b<7?'Medium':b<9?'High':'Critical'}`;$('ve').textContent='CVSS:3.1/'+M.map(m=>m[0]+':'+v[m[0]][0]).join('/')};
+const pick=i=>{M.forEach((m,j)=>$('m'+m[0]).value=X[i][1][j]);draw()};
+$('ex').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};$('f').onchange=draw;pick(0);
+const P=[['Plan','Agree on scope, rules, dates and contacts. Nothing is tested yet.','signed permission and a scope'],['Discover','List the apps, addresses, versions and features. Scan for known problems and note anything odd.','a map of the target and a list of suspects'],['Confirm','Show that a suspected weakness is real, with test accounts and the least harmful proof. Stop once it’s proven.','proven findings, with evidence'],['Report','Explain each finding, its severity, how to repeat it and how to fix it.','a report ordered by urgency'],['Fix','Developers fix the cause, not only the example. One missing check often means others are missing too.','a new version'],['Retest','Repeat the original steps. Then add an automated test, so that the hole can’t come back unnoticed.','closed findings']];
+$('ph').innerHTML=P.map((p,i)=>`<button data-i="${i}">${i+1}. ${p[0]}</button>`).join('');const ph=i=>{[...$('ph').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));$('pt').textContent=P[i][0];$('pd').textContent=P[i][1];$('po').textContent=P[i][2]+'.'};$('ph').onclick=e=>{const b=e.target.closest('button');if(b)ph(+b.dataset.i)};ph(0);
+$('ms').innerHTML=[['Storage','Is anything sensitive left in files, logs or backups?'],['Crypto','Are the ciphers current, and where do the keys live?'],['Auth','Does the server check the login, or only the app?'],['Network','Is all traffic HTTPS, with certificates checked?'],['Platform','Can another app or a link trigger a private screen?'],['Code','Are libraries up to date and inputs checked?'],['Resilience','How does the app react to tampering, root and injection?'],['Privacy','Does it collect only what it needs, and say so?']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
+}
+</script><script src="../quiz.js?v=3"></script></body></html>

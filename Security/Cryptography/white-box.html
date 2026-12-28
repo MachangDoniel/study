@@ -4,7 +4,7 @@
 <meta name="description" content="How white-box cryptography hides keys inside lookup tables, why encodings are needed, and how published designs were broken.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="study.css?v=2">
+<link rel="stylesheet" href="../study.css?v=3">
 </head><body>
 <header class="hero"><div><h1>Hiding a key from someone who can read your code</h1><p>Normal ciphers assume the attacker can’t see inside the device. White-box cryptography drops that assumption. It merges the key into lookup tables, so the key never appears in memory as a value.</p>
 <label for="k" id="kl">Secret key byte</label><input type="range" id="k" min="0" max="255" value="107"><label for="x" id="xl">Input byte</label><input type="range" id="x" min="0" max="255" value="80"></div><div id="top"></div></header>
@@ -17,7 +17,7 @@
 <div class="step"><h3>2015 onward: no need to understand the code</h3><p>Differential computation analysis (DCA) records memory accesses and applies statistics borrowed from power analysis. Differential fault analysis (DFA) corrupts a value mid-calculation and compares the outputs.</p></div>
 <div class="step"><h3>Now: layered defences</h3><p>Newer designs add masking, redundant calculation to catch faults, and code obfuscation. They raise the cost of an attack, but no published white-box AES is accepted as secure in the long term.</p></div></section>
 <section class="pan"><h2>When it makes sense</h2><div class="two"><div class="box"><h3>Prefer hardware when you have it</h3><p>Apple’s Secure Enclave and Android’s hardware-backed Keystore keep keys away from the main processor entirely.</p></div><div class="box"><h3>Treat white-box as a delay</h3><p>Combine it with keys that expire quickly, limits on each key, server-side checks and regular updates. Then a stolen key is worth little.</p></div></div></section>
-<script src="../../pages.js?v=2"></script><script src="../../tree.js?v=2"></script><script src="crypto.js?v=2"></script>
+<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
 <script>
 {
 const shuf=()=>{const a=Array.from({length:256},(_,i)=>i),r=crypto.getRandomValues(new Uint32Array(256));for(let i=255;i;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -33,4 +33,4 @@ const e=F[x],o=TE[e];$('en').innerHTML=fl(op('Input '+hx(x)),sy('→'),op('Shuff
 $('et').innerHTML=`Trying the same shortcut on the encoded table now gives <mark>${hx(I[o]^e)}</mark>, ${(I[o]^e)===k?'which matches the key only by luck this time':`not the real key byte ${hx(k)}`}. The attacker has to work out the shuffles first.`};
 $('k').oninput=$('x').oninput=all;$('sh').onclick=()=>{F=shuf();H=shuf();all()};all();
 }
-</script><script src="quiz.js?v=2"></script></body></html>
+</script><script src="../quiz.js?v=3"></script></body></html>

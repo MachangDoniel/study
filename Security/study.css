@@ -65,3 +65,8 @@ fieldset{border:0;border-top:1.5px solid var(--ink);margin:0 0 26px;padding:14px
 legend{float:left;width:100%;font-weight:700;font-size:18px;line-height:1.35;margin-bottom:12px}
 fieldset button{clear:both;display:block;width:100%;max-width:680px;text-align:left;margin-bottom:8px}fieldset button[aria-disabled]{cursor:default}
 fieldset .yes{background:#ffd84a;color:#101418}fieldset .miss{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;cursor:pointer}.chk input{width:20px;height:20px;flex:none;accent-color:var(--sl)}
+.map{width:100%;min-width:660px;display:block}.map rect{fill:var(--bg);stroke:currentColor;stroke-width:1.5}.map text{fill:currentColor;font-size:14px;text-anchor:middle}.map rect.zone{fill:none;stroke-dasharray:5 5}.map path{stroke:currentColor;stroke-width:1.5;fill:none}
+.map .hit rect{fill:#ffd84a}.map .hit text{fill:#101418}.map .from rect{fill:var(--sl)}.map .from text{fill:var(--on)}
+ol.walk{list-style:none;padding:0;margin:16px 0}ol.walk li{border-left:4px solid var(--line);padding:4px 0 4px 14px;color:var(--mut)}ol.walk li.did{border-color:var(--sl);color:var(--ink)}ol.walk li.now{border-color:#ffd84a;color:var(--ink);font-weight:600}
+input[type=number]{min-height:44px;font:16px "JetBrains Mono",monospace;padding:6px 10px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);max-width:100%}
