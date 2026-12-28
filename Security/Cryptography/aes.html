@@ -4,9 +4,8 @@
 <meta name="description" content="AES step by step: the round operations, S-box, Galois field multiplication, key schedule and avalanche effect.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="study.css?v=2">
 </head><body>
-<nav id="nav" aria-label="Cryptography pages"></nav>
 <header class="hero"><div><h1>AES scrambles 16 bytes, round after round</h1>
 <p>AES turns one 16-byte block and a secret key into 16 unreadable bytes. Four simple operations repeat until every output bit depends on every input bit.</p>
 <label for="m">Block (up to 16 characters)</label><input type="text" id="m" maxlength="16" value="PAY 500 TO RAHIM" autocomplete="off">
@@ -28,7 +27,7 @@
 <label for="kr" id="kl">Round key</label><input type="range" id="kr" min="1" max="10" value="1"><div class="scroll" id="ks"></div>
 <p class="note" style="margin-top:14px">The first column of each new key also goes through a rotation, the S-box and a round constant. The other columns are plain XORs.</p></section>
 <section><h2>One changed bit spreads everywhere</h2><p>Two blocks that differ by a single bit are encrypted with the same key. The bars show how many of the 128 bits differ after each round. About half is what random data would give.</p><div id="av"></div></section>
-<script src="../../pages.js"></script><script src="crypto.js"></script>
+<script src="../../pages.js?v=2"></script><script src="../../tree.js?v=2"></script><script src="crypto.js?v=2"></script>
 <script>
 {
 const fit=s=>{const b=enc(s).slice(0,16);return b.concat(Array(16-b.length).fill(0))},c={c:'col'};let t,K;
@@ -50,4 +49,4 @@ const b2=b.slice(),u=[];b2[0]^=1;E(b2,K,u);const n=(x,y)=>xor(x,y).reduce((a,v)=
 $('av').innerHTML=[['Input',1],...t.map((q,i)=>[i?'Round '+i:'Opening',n(q.o,u[i].o)])].map(([l,v])=>`<div class="bar"><span>${l}</span><span><i style="width:${v/1.28}%"></i></span><b>${v} bits</b></div>`).join('');round();key()};
 $('m').oninput=$('k').oninput=all;$('r').oninput=round;$('kr').oninput=key;$('sb').oninput=sbox;$('ga').oninput=$('gb').oninput=gf;all();sbox();gf();
 }
-</script></body></html>
+</script><script src="quiz.js?v=2"></script></body></html>

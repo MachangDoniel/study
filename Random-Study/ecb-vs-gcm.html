@@ -10,7 +10,7 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
-section,header{padding:clamp(32px,5vw,64px) max(5vw,16px,calc(50vw - 620px))}
+section,header{padding:clamp(32px,5vw,64px) max(5vw,16px,calc((100vw - var(--side,0px))/2 - 620px))}
 .pan{background:var(--pan)}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 16px;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:clamp(25px,3.4vw,34px);line-height:1.1;margin:0 0 10px;letter-spacing:-.015em}
@@ -56,12 +56,11 @@ input[type=range]{width:min(100%,520px);height:44px;accent-color:var(--sl)}
 .v{font-size:22px;font-weight:700}.no{color:var(--bad)}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{border-bottom:1.5px solid var(--ink)}
 li{margin-bottom:10px;max-width:72ch}
-@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1180px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.two,.three{grid-template-columns:minmax(0,1fr)}table{font-size:14px}}
 </style></head><body>
 <header class="hero">
  <div>
-  <p><a href="../" style="color:inherit;font-weight:600">All study pages</a></p>
   <h1>ECB repeats itself. GCM doesn’t.</h1>
   <p>Both methods use the same AES cipher and the same key. ECB encrypts each 16-byte block on its own, so equal blocks stay equal. GCM mixes in a counter and adds a tag that exposes tampering.</p>
   <label for="msg">Message to encrypt</label>
@@ -130,6 +129,7 @@ li{margin-bottom:10px;max-width:72ch}
  <p class="note">The AES code on this page is for teaching only. In an app, use a vetted library, such as CryptoKit’s AES.GCM on iOS.</p>
 </section>
 
+<script src="../pages.js?v=2"></script><script src="../tree.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),SAMPLE='PAY 500 TO RAHIMPAY 500 TO RAHIMREF 2026-12';
