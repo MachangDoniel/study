@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The hosts file: give a name an address</title>
+<meta name="description" content="Edit a practice hosts file, find out why a site won’t open, and look up every command used to fix it on a Mac.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+<style>
+textarea{width:100%;min-height:190px;font:15px/1.7 "JetBrains Mono",monospace;padding:12px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);resize:vertical;white-space:pre;overflow-x:auto}
+select{width:100%}
+.cmd{border-top:1.5px solid var(--line);padding:20px 0}.cmd pre{margin:8px 0 10px}.cmd p{margin:0 0 6px}
+.cmd .top{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}.cmd h3{margin:0}
+</style>
+</head><body>
+<header class="hero"><div><h1>The hosts file tells your computer where a name lives</h1><p>You type a name, but computers connect to IP addresses. The hosts file is a small contact list on your own machine: one address, then the name it belongs to. Your computer normally reads it before asking a DNS server.</p><p><b>Try it.</b> The test site moved to <code>192.0.2.92</code>, but this file still has the old address. Fix it so all three sites open.</p></div>
+<div><label for="hf">Practice hosts file</label><textarea id="hf" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="row" id="pre"></div><label for="site">Open this address</label><select id="site"></select><div class="box" role="status" style="margin-top:18px"><h3 id="rt"></h3><p id="rd"></p></div></div></header>
+
+<section class="pan"><h2>Four words to know first</h2><div class="scroll"><table style="min-width:460px"><thead><tr><th>Word</th><th>Meaning</th><th>Everyday picture</th></tr></thead><tbody>
+<tr><td><b>IP address</b></td><td>The number of a machine, such as <code>192.0.2.92</code></td><td>A building’s street address</td></tr>
+<tr><td><b>Hostname</b></td><td>A readable name, such as <code>qa-portal.example</code></td><td>The name on the building</td></tr>
+<tr><td><b>Port</b></td><td>The number of one program on that machine, such as <code>8020</code></td><td>A door in the building</td></tr>
+<tr><td><b>DNS</b></td><td>Servers that turn names into addresses for everyone</td><td>The public phone book</td></tr></tbody></table></div>
+<p style="margin-top:16px">The hosts file is your private contact list. It affects only your computer, and it helps when a name isn’t in the phone book, which is common for a company’s internal test servers.</p></section>
+
+<section><h2>How to write a host entry</h2><p>Put the IP address first, then a space, then the bare name. Use one line for each entry. A line that starts with <code>#</code> is a comment.</p><pre>192.0.2.92    qa-portal.example</pre>
+<div class="scroll"><table style="min-width:520px"><thead><tr><th>Wrong</th><th>Why it fails</th></tr></thead><tbody>
+<tr><td><code>192.0.2.92 http://qa-portal.example</code></td><td><code>http://</code> belongs to a web address, not to a name.</td></tr>
+<tr><td><code>192.0.2.92 qa-portal.example:8020</code></td><td>The file can’t store ports. Type the port in the browser.</td></tr>
+<tr><td><code>192.0.2.92 qa-portal.example/</code></td><td>A slash starts a path, so it isn’t part of the name.</td></tr>
+<tr><td><code>qa-portal.example 192.0.2.92</code></td><td>The order is reversed. The address comes first.</td></tr>
+<tr><td><code>192.0.2.92 *.example</code></td><td>Wildcards don’t work. List every name you need.</td></tr></tbody></table></div></section>
+
+<section class="pan"><h2>What happened today</h2><p>Two internal test portals wouldn’t open on a Mac. The names and addresses here are made up, but the steps are the real ones.</p>
+<div class="step"><h3>The name was unknown</h3><p><code>ping</code> said “Unknown host”. DNS had no record for the name, so the Mac had no address to connect to. A host entry was the right tool.</p></div>
+<div class="step"><h3>A guessed address gave a new error</h3><p>With <code>192.0.2.90</code> in the file, the name worked but the port said “Connection refused”. A machine answered, but nothing was listening at that door.</p></div>
+<div class="step"><h3>The team’s notes had the right address</h3><p>The team wiki listed <code>.90</code> as the old development server and <code>.92</code> as the test (QA) server. <mark>Look the address up. Don’t guess it.</mark></p></div>
+<div class="step"><h3>The new address was tested before saving it</h3><p><code>curl --resolve</code> tried <code>.92</code> for a single request, without changing the file. Both portals answered with status 200.</p></div>
+<div class="step"><h3>Login needed a third name</h3><p>Both portals send you to a separate login server. That name needed its own entry, or the page would open and login would fail.</p></div>
+<div class="step"><h3>Fixed</h3><p>The two old lines were corrected, the login server was added, and the DNS cache was cleared. All three services then answered by name.</p></div></section>
+
+<section><h2>Read the error to find the problem</h2><p>Each message points to a different step, so don’t treat them as the same failure.</p><div class="scroll"><table style="min-width:560px"><thead><tr><th>What you see</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
+<tr><td><b>Unknown host</b></td><td>The name has no address</td><td>Check the spelling, the VPN and DNS. Then consider a host entry.</td></tr>
+<tr><td><b>Connection refused</b></td><td>A machine replied, but that port is closed</td><td>Check the address and the port. The service may also be stopped.</td></tr>
+<tr><td><b>Operation timed out</b></td><td>No reply at all</td><td>Check the VPN, the route and the firewall.</td></tr>
+<tr><td><b>404 Not Found</b></td><td>The web server works, but that page doesn’t exist</td><td>Check the part after the port. The host entry is fine.</td></tr>
+<tr><td><b>302 redirect</b></td><td>The server sends you to another address</td><td>Make sure your computer knows that name too.</td></tr></tbody></table></div></section>
+
+<section class="pan"><h2>Do it yourself on a Mac</h2><ol>
+<li><b>Get the right address</b> from your team or its documentation.</li>
+<li><b>Make a backup:</b> <code>sudo cp /etc/hosts /etc/hosts.backup</code></li>
+<li><b>Open the file:</b> <code>sudo nano /etc/hosts</code>. Type your Mac password when asked. Nothing appears while you type, which is normal.</li>
+<li><b>Add your line</b> at the bottom.</li>
+<li><b>Save and leave:</b> press Control + O, then Return, then Control + X.</li>
+<li><b>Clear the DNS cache:</b> <code>sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder</code></li>
+<li><b>Check the name:</b> <code>dscacheutil -q host -a name qa-portal.example</code></li>
+<li><b>Check the port:</b> <code>nc -zv -G 3 qa-portal.example 8020</code></li>
+<li><b>Open it in the browser</b> with the port: <code>http://qa-portal.example:8020/</code></li></ol>
+<p>To undo it, delete your line or put <code>#</code> in front of it, then clear the cache again.</p>
+<h3 style="margin-top:28px">On other systems</h3><div class="scroll"><table style="min-width:560px"><thead><tr><th>System</th><th>File</th><th>Clear the cache</th></tr></thead><tbody>
+<tr><td>macOS</td><td><code>/etc/hosts</code></td><td><code>sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder</code></td></tr>
+<tr><td>Windows</td><td><code>C:\Windows\System32\drivers\etc\hosts</code><br>Open Notepad as administrator</td><td><code>ipconfig /flushdns</code></td></tr>
+<tr><td>Linux</td><td><code>/etc/hosts</code></td><td>Often not needed. With systemd-resolved: <code>sudo resolvectl flush-caches</code></td></tr></tbody></table></div></section>
+
+<section><h2>Every command from today</h2><p>Commands marked “Used” were typed during the fix. “Suggested” ones came up as advice. “Check” ones were run by the AI assistant to find the cause.</p><div class="row" id="fl"></div><p id="ct" class="note" role="status"></p><div id="cl"></div></section>
+
+<section class="pan"><h2>Stay safe</h2><ul>
+<li><b>Know what <code>sudo</code> does.</b> It runs a command with full control of the computer. Read a command before you give it your password.</li>
+<li><b>Keep the <code>localhost</code> lines.</b> Your computer and many programs depend on them.</li>
+<li><b>Remove old entries.</b> If a server moves, your entry keeps sending you to the old address, even when DNS is right.</li>
+<li><b>Watch for entries you didn’t add.</b> Malware can use this file to send a real name to a fake site.</li>
+<li><b>Don’t publish internal names and addresses.</b> They show outsiders how a private network is arranged.</li></ul></section>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const OLD='127.0.0.1     localhost\n192.0.2.90    qa-portal.example\n192.0.2.90    qa-calls.example\n',FIX='127.0.0.1     localhost\n192.0.2.92    qa-portal.example\n192.0.2.92    qa-calls.example\n192.0.2.92    qa-login.example\n';
+const PRE=[['Old address',OLD],['No entries','127.0.0.1     localhost\n'],['Common mistake','127.0.0.1     localhost\n192.0.2.92    http://qa-portal.example:8020/\n'],['Show the fix',FIX]];
+const S=[['qa-portal.example',8020,'Portal'],['qa-calls.example',8030,'Call center'],['qa-login.example',8900,'Login server']];
+const UP={'192.0.2.92':[8020,8030,8900],'192.0.2.90':[8080]};
+const ip=s=>/^(\d{1,3}\.){3}\d{1,3}$/.test(s)&&s.split('.').every(x=>+x<256);
+$('site').innerHTML=S.map((s,i)=>`<option value="${i}">${s[2]}: http://${s[0]}:${s[1]}/</option>`).join('');
+$('pre').innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+const read=()=>{const map={},bad=[];$('hf').value.split('\n').forEach((l,i)=>{const w=l.replace(/#.*/,'').trim().split(/\s+/).filter(Boolean);if(!w.length)return;
+ if(!ip(w[0])&&!w[0].includes('::')){bad.push(`Line ${i+1} must start with an IP address.`);return}
+ if(w.length<2){bad.push(`Line ${i+1} has an address but no name.`);return}
+ for(const n of w.slice(1)){if(/[:/*]/.test(n))bad.push(`Line ${i+1}: use only the bare name, without http://, a port, a slash or a wildcard.`);else map[n.toLowerCase()]??=w[0]}});return {map,bad}};
+const draw=()=>{const {map,bad}=read(),[n,p]=S[+$('site').value],a=map[n];let t,d;
+ if(!a){t='Unknown host';d=`Neither this file nor DNS has an address for ${n}.`}
+ else if(!UP[a]){t='Operation timed out';d=`${n} points to ${a}, but nothing replies there.`}
+ else if(!UP[a].includes(p)){t='Connection refused';d=`${n} points to ${a}. That machine is on, but nothing is listening on port ${p}.`}
+ else{t='200 OK: the page opens';d=`${n} points to ${a}, and port ${p} is open.`;const m=S.filter(s=>!(UP[map[s[0]]]||[]).includes(s[1]));d+=m.length?` Still not working: ${m.map(s=>s[2]).join(' and ')}.`:' All three sites work.'}
+ $('rt').textContent=t;$('rd').textContent=d+(bad.length?' '+bad.join(' '):'')};
+$('pre').onclick=e=>{const b=e.target.closest('button');if(b){$('hf').value=PRE[+b.dataset.i][1];draw()}};
+$('hf').oninput=$('site').onchange=draw;$('hf').value=OLD;draw();
+
+// [who, group, title, command, explanation, optional tip]
+const C=[
+['Used','Edit the file','Open the hosts file','sudo nano /etc/hosts','sudo gives you permission to change a system file, and nano is a simple text editor in Terminal.','Control + O then Return saves. Control + X leaves.'],
+['Used','Edit the file','Clear the DNS cache','sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder','Makes macOS forget saved answers and read names again. The semicolon runs one command after the other.','No output means it worked.'],
+['Used','Edit the file','Correct the address and add the login server',`sudo sh -c 'sed -i.bak -E "/qa-(portal|calls)\\.example/s/^192\\.0\\.2\\.90/192.0.2.92/" /etc/hosts && echo "192.0.2.92    qa-login.example" >> /etc/hosts && dscacheutil -flushcache && killall -HUP mDNSResponder' && grep example /etc/hosts`,'Does the whole fix with one password: it changes .90 to .92 on the two lines, adds a line, clears the cache and prints the result. The && means “continue only if the last step worked”.','The assistant put this in Terminal, and the password was typed by hand. -i.bak keeps the earlier file as /etc/hosts.bak.'],
+['Suggested','Edit the file','Correct the address only',`sudo sed -i.bak -E '/qa-(portal|calls)\\.example/s/^192\\.0\\.2\\.90/192.0.2.92/' /etc/hosts`,'sed finds the matching lines and replaces the address at the start of each one.'],
+['Suggested','Edit the file','Add one line at the end',"echo '192.0.2.92    qa-login.example' | sudo tee -a /etc/hosts",'echo makes the text, the | passes it on, and tee writes it to the file.','Keep the -a. It means “append”. Without it, tee replaces the whole file.'],
+['Suggested','Edit the file','Show your entries','grep example /etc/hosts','Prints only the lines that contain a word.'],
+['Check','Edit the file','Show the whole file','cat /etc/hosts','Prints the file without opening an editor, so you can’t change it by accident.'],
+['Used','Look up a name','Ping a web address (this fails)','ping http://qa-portal.example/','ping needs a bare name or an IP address. It treats the whole web address as a name and says “Unknown host”.'],
+['Used','Look up a name','Ping a name three times','ping -c 3 qa-portal.example','Finds the address, then asks the machine to reply. -c 3 stops after three tries.','Some servers ignore ping, so silence doesn’t prove that a machine is off.'],
+['Used','Look up a name','Ask macOS for the address','dscacheutil -q host -a name qa-portal.example','Shows the address your Mac will really use, including host entries. Blank output means the name wasn’t found.','This is the best check after you edit the file.'],
+['Suggested','Look up a name','Ask the DNS server','dig qa-portal.example\nnslookup qa-portal.example','Both ask DNS directly. NXDOMAIN means that DNS has no such name.','They skip the hosts file, so they can say “not found” while your entry works.'],
+['Suggested','Look up a name','Ask one particular DNS server','dig @192.0.2.53 qa-portal.example','The address after @ is the DNS server to ask. Use it to test a company’s own DNS server.'],
+['Suggested','Look up a name','See which DNS servers you use','scutil --dns | grep -A 8 "resolver #1"','Lists the DNS settings. grep -A 8 shows the matching line and the eight lines after it.'],
+['Used','Test the connection','Check whether a port is open','nc -zv -G 3 qa-portal.example 8020','-z connects without sending data, -v prints the result, and -G 3 gives up after three seconds.','“Succeeded” means open. “Refused” means closed.'],
+['Suggested','Test the connection','Check several ports','for p in 80 443 8080 8443; do nc -zv -G 3 192.0.2.90 $p; done','Tests each port in turn.','The first advice was “nc … 80 443 8080 8443” in one go. On this Mac that tested only the first port, so use a loop.'],
+['Check','Test the connection','See which route is used','route -n get 192.0.2.92','Shows the network interface for an address. A name such as ipsec0 or utun means the traffic goes through a VPN.'],
+['Suggested','Test the web page','Get the page with its headers','curl -i --connect-timeout 3 http://qa-portal.example:8020/','-i shows the status and headers as well as the page. Even a 401 or 404 proves that a web server is there.','Copy only the plain address. Brackets copied from a chat, as in [http://…](http://…), break the command.'],
+['Suggested','Test the web page','Send a name to an address by hand','curl -i --connect-timeout 3 -H "Host: qa-portal.example" http://192.0.2.90:8080/','Connects to the address but tells the server which site you want. One server can host many sites.'],
+['Check','Test the web page','Try an address without editing the file','curl -i --resolve qa-portal.example:8020:192.0.2.92 http://qa-portal.example:8020/','Uses the address you give for this one request. It’s the safest way to test a new address first.'],
+['Check','Test the web page','See the status and redirect','curl -sS -o /dev/null -w "%{http_code} %{redirect_url}\\n" http://qa-portal.example:8020/login','Hides the page and prints the status and the next address. This is how the missing login server was found.']];
+const F=['All','Used','Suggested','Check'];let f='All';
+const list=()=>{const v=C.filter(c=>f==='All'||c[0]===f);$('fl').innerHTML=F.map(x=>`<button data-f="${x}" aria-pressed="${x===f}">${x}</button>`).join('');$('ct').textContent=`Showing ${v.length} of ${C.length}`;
+ $('cl').innerHTML=[...new Set(v.map(c=>c[1]))].map(g=>`<h3 style="font-size:24px;margin:30px 0 12px">${g}</h3>`+v.filter(c=>c[1]===g).map(c=>`<div class="cmd"><div class="top"><h3>${c[2]}</h3><div class="row" style="margin:0"><span class="note">${c[0]}</span><button data-c="${C.indexOf(c)}" aria-label="Copy: ${c[2]}">Copy</button></div></div><pre>${esc(c[3])}</pre><p>${esc(c[4])}</p>${c[5]?`<p><b>Tip:</b> ${esc(c[5])}</p>`:''}</div>`).join('')).join('')};
+$('fl').onclick=e=>{const b=e.target.closest('button');if(b){f=b.dataset.f;list();$('fl').querySelector(`[data-f="${f}"]`).focus()}};
+$('cl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(C[+b.dataset.c][3]);b.textContent='Copied'}catch{b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1500)};
+list();
+}
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

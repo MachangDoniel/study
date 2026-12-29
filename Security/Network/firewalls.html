@@ -12,7 +12,7 @@
 <section><h2>Kinds of firewall</h2><div class="three"><div class="box"><h3>Packet filter</h3><p>Looks at each packet alone: from, to and port. Fast, but it has no memory.</p></div><div class="box"><h3>Stateful firewall</h3><p>Remembers open connections. Replies to an allowed request pass by themselves, so you don’t need a rule for them.</p></div><div class="box"><h3>Web application firewall</h3><p>Reads the web request itself and blocks patterns such as SQL injection. It helps, but it doesn’t repair the hole in the app.</p></div></div></section>
 <section class="pan"><h2>From the internet to the servers</h2><ol><li><b>Several internet lines</b> come in, often from different providers. If one fails, the others carry the traffic.</li><li><b>The firewall</b> drops what isn’t allowed. Dropped traffic gets no answer, so the sender learns little.</li><li><b>The load balancer</b> receives what’s left and picks a server.</li><li><b>The servers</b> in the DMZ do the first part of the work.</li></ol><p>Firewalls and load balancers usually run in pairs. A single one would stop the whole service if it broke.</p></section>
 <section><h2>Rules for writing rules</h2><ul><li>Block everything by default, then allow what’s needed.</li><li>Be exact. “Any” in a rule is a question you haven’t answered yet.</li><li>Write down who asked for each rule and why.</li><li>Remove rules that nobody uses. Review them on a fixed schedule.</li><li>Log what is blocked. A web server that suddenly tries to reach the database is a warning.</li></ul></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -35,4 +35,4 @@ for(let q=0;q<12;q++){clock++;busy=busy.map(b=>b.filter(t=>t>clock));let s;const
 bars({rr:'Each working server got an equal share, although server 1 is slower.',lc:'Server 1 stays busy for longer, so it gets fewer requests.',ip:'Most requests came from one busy client, so one server does most of the work.'}[$('me').value])};
 $('cl').onclick=()=>clear();$('me').onchange=()=>clear();$('up').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;up[i]=up[i]?0:1;bars(up[i]?`Server ${i+1} is back and will get new requests.`:`Server ${i+1} fails its health check. New requests go to the others.`);$('up').children[i].focus()};clear();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

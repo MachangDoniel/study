@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Saving files safely</title>
+<meta name="description" content="Choose where an app should save a receipt, see who can read it, and handle a save that goes wrong.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header class="hero"><div><h1>Let people choose where their files go</h1><p>A receipt can hold a name, an account number and an amount. If an app drops it into a shared folder by itself, other apps may read it, and it stays there after the app is gone.</p><p>Choose a place to save a receipt on Android.</p><div class="row" id="pl"></div></div>
+<div class="box" aria-live="polite"><h3 id="t"></h3><p id="d"></p><div class="scroll"><table><tbody id="tb"></tbody></table></div><p id="u" style="margin-top:16px"></p></div></header>
+
+<section class="pan"><h2>Android closed the shared folder step by step</h2><p>Older apps asked for one permission and could then write almost anywhere in shared storage. Move the slider to see what changed.</p><label for="v">Android version: <span id="vn"></span></label><input type="range" id="v" min="6" max="15" value="9"><div class="box" role="status"><h3 id="vt"></h3><p id="vd"></p></div></section>
+
+<section><h2>Follow one save from tap to finish</h2><p>The app opens the system’s “Save as” screen, and the user picks a place and a name. The app gets an address for that one file and nothing else.</p><label for="cs">What happens this time?</label><select id="cs"></select><div class="row"><button id="bk">Back</button><button id="nx" class="pri">Next step</button></div><ol class="walk" id="st"></ol><p id="en" role="status"></p></section>
+
+<section class="pan"><h2>The code is short</h2><p>This Kotlin example asks for a place, then writes in the background. It has no storage permission.</p><pre>private val saveAs = registerForActivityResult(
+    ActivityResultContracts.CreateDocument("application/pdf")
+) { uri -> if (uri != null) save(uri) }      // null means the user cancelled
+
+private fun save(uri: Uri) = lifecycleScope.launch {
+    val ok = withContext(Dispatchers.IO) {
+        try {
+            val out = contentResolver.openOutputStream(uri)
+                ?: throw IOException("No access")
+            out.use { it.write(receiptPdf) }
+            true
+        } catch (e: IOException) { false }
+    }
+    showMessage(if (ok) R.string.saved else R.string.not_saved)
+}
+
+// When the user taps Save:
+saveAs.launch("receipt.pdf")</pre><p>On iOS, <code>UIDocumentPickerViewController</code> does the same job. A share sheet is another good choice on both systems.</p></section>
+
+<section><h2>Share a file without opening the whole cupboard</h2><p>To hand a private file to another app, use a file provider. It gives out a temporary address for one file. Its settings list the folders it may share, and a broad list is a common mistake.</p><div class="two"><div class="box"><h3>Too wide</h3><pre>&lt;external-path name="all" path="." /&gt;</pre><p>This covers all of shared storage. One bug that lets someone choose the path could expose far more than you meant.</p></div><div class="box"><h3>Just enough</h3><pre>&lt;cache-path name="receipts"
+            path="receipts/" /&gt;</pre><p>Only one small folder can be shared. Copy the file there, grant read access, and delete it afterwards.</p></div></div></section>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const Q=['Can other apps read it?','Does your app need a permission?','Is it deleted with the app?','Can the user find it easily?'];
+const P=[['App’s private folder','Internal storage that belongs to your app.',['No','No','Yes','No'],'Best for data the app needs for itself. Encrypt real secrets as well.'],
+['App’s folder on shared storage','A folder with your app’s name on external storage.',['Yes on Android 10 and earlier, with the storage permission. No from Android 11.','No, since Android 4.4','Yes','Not easily'],'Good for large files that aren’t sensitive, such as downloaded maps.'],
+['Shared Downloads folder','The app writes there without asking where.',['Often, depending on the Android version and the other app’s access','On Android 9 and earlier, yes','No','Yes'],'Avoid it for personal documents. The user didn’t choose this place.'],
+['A place the user picks','The system’s “Save as” screen returns one file.',['Depends on the place the user picks','No','No','Yes, they chose it'],'Best for receipts and statements. The user knows where the file is and who can see it.']];
+let p=2;$('pl').innerHTML=P.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('');
+const draw=()=>{const [t,d,a,u]=P[p];[...$('pl').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===p));$('t').textContent=t;$('d').textContent=d;$('tb').innerHTML=a.map((x,i)=>`<tr><td>${Q[i]}</td><td><b>${x}</b></td></tr>`).join('');$('u').innerHTML=`<b>Use it for:</b> ${u}`};
+$('pl').onclick=e=>{const b=e.target.closest('button');if(b){p=+b.dataset.i;draw()}};draw();
+const ver=()=>{const v=+$('v').value;$('vn').textContent=v;const [t,d]=v<10?['One permission opens shared storage','With the user’s approval, an app can read and write files that other apps put in shared storage.']:v<11?['Scoped storage arrives','Apps see mainly their own files and need no permission to add new ones. An app could still opt out for a while.']:v<13?['The opt-out ends','For apps built for Android 11 or later, the old write permission does nothing. A special “all files” permission exists for tools such as file managers.']:['Reading media is split up','Apps built for Android 13 or later ask separately for pictures, video and audio. The system picker still needs no permission.'];$('vt').textContent=t;$('vd').textContent=d};
+$('v').oninput=ver;ver();
+const C=[['Everything works',['The user taps Save.','The system asks where. The user picks a folder and a name.','The app receives an address for that one file.','The app writes the file in the background.','The app closes the file without an error.','The app says “Saved”.'],'The message is true, because it came after the file was closed.'],
+['The user cancels',['The user taps Save.','The system asks where. The user goes back.','The app receives no address.','The app returns to the receipt.'],'Cancelling isn’t an error. Don’t show a warning.'],
+['The internet drops during a download',['The user taps Save.','The user picks a folder, and the system creates an empty file.','The app starts to download the receipt into it.','The connection fails.','The app deletes the unfinished file.','The app says that it couldn’t save, and offers to try again.'],'Without the clean-up, the user would find an empty or broken receipt. Downloading first and asking for a place afterwards avoids this.'],
+['The app is closed too early',['The user taps Save.','The user picks a folder.','The app starts to download the receipt.','The user swipes the app away, and the work stops with it.','A partial file stays behind.'],'For long downloads, use the system’s download or background work service. It can carry on or clean up without the screen.']];
+$('cs').innerHTML=C.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');let s=0;
+const walk=()=>{const [,T,e]=C[+$('cs').value],end=s===T.length-1;$('st').innerHTML=T.map((t,i)=>`<li class="${i<s?'did':i===s?'now':''}"${i===s?' aria-current="step"':''}>${i+1}. ${t}</li>`).join('');$('bk').disabled=!s;$('nx').disabled=end;$('en').textContent=end?e:''};
+$('cs').onchange=()=>{s=0;walk()};$('nx').onclick=()=>{s++;walk()};$('bk').onclick=()=>{s--;walk()};walk();
+}
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

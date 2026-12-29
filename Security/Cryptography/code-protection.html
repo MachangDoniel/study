@@ -20,7 +20,7 @@ $ nm app
 nm: app: no symbols</pre></div></div><p>The <code>-s</code> option works at link time, so it does nothing when used with <code>-c</code>. For a finished file, run <code>strip app</code>. Names that other libraries must find, such as exported functions, stay visible. The addresses above are sample output.</p></section>
 <section class="pan"><h2>Give every device its own storage key</h2><p>Storage key diversification mixes one master secret with something unique to the device. A key stolen from one phone then opens nothing on another. Change the device ID to see a completely different key.</p><label for="id">Device ID</label><input type="text" id="id" maxlength="40" value="device-001" autocomplete="off"><p style="height:6px"></p><div class="eq" id="dk"></div><p class="note" style="margin-top:10px">Calculated live with HMAC-SHA-256 and a public demo secret. Keep a real master secret on the server or in secure hardware.</p></section>
 <section><h2>Defences while the app runs</h2><div class="three"><div class="box"><h3>App and native code binding</h3><p>The native library checks that it was loaded by the genuine app, for example through its signing certificate. Copied into another app, it refuses to work or produces wrong keys.</p></div><div class="box"><h3>Fault diffusion</h3><p>Attackers can corrupt one step of a cipher and learn the key from the wrong answer. Diffusion spreads any error across the whole output, so the result is useless to them.</p></div><div class="box"><h3>Memory scrambling</h3><p>Data is stored in masked form, or at shuffled addresses, so a memory dump shows noise. This is mostly built into hardware such as smart cards.</p></div></div></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
 <script>
 {
 const T=[['Original','Clear names and a simple path. This is what the developer wrote.',`int finalPrice(int price, bool isMember) {
@@ -95,4 +95,4 @@ $('bt').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};go
 let n=0;const key=async()=>{const me=++n,cs=globalThis.crypto?.subtle;if(!cs){$('dk').textContent='This demo needs a secure (https) page.';return}const u=new TextEncoder(),k=await cs.importKey('raw',u.encode('public demo master secret'),{name:'HMAC',hash:'SHA-256'},false,['sign']),r=await cs.sign('HMAC',k,u.encode('storage-key:'+$('id').value));if(me===n)$('dk').innerHTML=`Storage key: <mark>${hex([...new Uint8Array(r)])}</mark>`};
 $('id').oninput=key;key();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

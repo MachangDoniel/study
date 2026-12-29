@@ -22,7 +22,7 @@ Steps       1. Log in as test user A.
 Impact      Names, balances and transactions of all customers.
 Fix         Check that the statement belongs to the logged-in user.
 Retest      Repeat step 2. Expect “403 Forbidden” or “404 Not Found”.</pre><p>The score says medium, but leaking every customer’s statements may be urgent for a bank. Use the score as a start, then add what you know about the business.</p></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -40,4 +40,4 @@ const P=[['Plan','Agree on scope, rules, dates and contacts. Nothing is tested y
 $('ph').innerHTML=P.map((p,i)=>`<button data-i="${i}">${i+1}. ${p[0]}</button>`).join('');const ph=i=>{[...$('ph').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));$('pt').textContent=P[i][0];$('pd').textContent=P[i][1];$('po').textContent=P[i][2]+'.'};$('ph').onclick=e=>{const b=e.target.closest('button');if(b)ph(+b.dataset.i)};ph(0);
 $('ms').innerHTML=[['Storage','Is anything sensitive left in files, logs or backups?'],['Crypto','Are the ciphers current, and where do the keys live?'],['Auth','Does the server check the login, or only the app?'],['Network','Is all traffic HTTPS, with certificates checked?'],['Platform','Can another app or a link trigger a private screen?'],['Code','Are libraries up to date and inputs checked?'],['Resilience','How does the app react to tampering, root and injection?'],['Privacy','Does it collect only what it needs, and say so?']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

@@ -16,7 +16,7 @@
 <section class="pan"><h2>Flip one ciphertext bit</h2><p>CBC hides patterns but doesn’t detect changes. Here one bit of ciphertext block 1 is flipped before decryption.</p><div class="scroll" id="fl"></div>
 <p style="margin-top:18px">Block 1 turns to nonsense, but block 2 changes in <b>exactly the bit the attacker chose</b>. That gives an attacker precise control without knowing the key.</p></section>
 <section><h2>How to use CBC safely</h2><ol><li><b>Pick a new random IV every time.</b> A predictable or repeated IV leaks information about the message.</li><li><b>Add a MAC over the IV and ciphertext,</b> and check it before decrypting. This stops bit flipping and padding oracle attacks.</li><li><b>Never report padding errors separately.</b> An attacker who can tell padding errors apart can decrypt a message byte by byte.</li><li><b>Prefer GCM for new work.</b> It encrypts and authenticates in one step. See <a href="../../Random-Study/ecb-vs-gcm.html">ECB vs GCM</a>.</li></ol></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
 <script>
 {
 let V=un('0f1e2d3c4b5a69788796a5b4c3d2e1f0');
@@ -30,4 +30,4 @@ const f=c.map(b=>b.slice());f[0][3]^=1;const d=f.map((b,i)=>xor(D(b,W),i?f[i-1]:
 $('fl').innerHTML=lane(d.length,i=>G(p[i],'Sent '+(i+1),{t:1})+ar('')+G(d[i],'Received '+(i+1),{t:1,c:hex(d[i])===hex(p[i])?'':'rep'}))+`<p class="note" style="margin-top:12px">Yellow marks blocks that changed.${d.length<2?' Type more than 15 characters to see the effect on block 2.':''}</p>`};
 $('m').oninput=all;$('iv').onclick=()=>{V=[...crypto.getRandomValues(new Uint8Array(16))];all()};all();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

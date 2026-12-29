@@ -14,7 +14,7 @@
 <section class="pan"><h2>What it solves, and what it doesn’t</h2><div class="scroll"><table style="min-width:520px"><thead><tr><th>Attack</th><th>Does attestation help?</th></tr></thead><tbody>
 <tr><td><b>Modified package</b></td><td>Yes. This is its main job: the signer or package won’t match.</td></tr><tr><td><b>Code injection</b></td><td>Partly. It flags many rooted or unlocked devices, but it doesn’t watch the app while it runs.</td></tr><tr><td><b>Payload interception</b></td><td>Partly. Tying the verdict to the request exposes changed values. It doesn’t hide the traffic.</td></tr><tr><td><b>Decompiling</b></td><td>No. Reading a package happens on the attacker’s computer, with no check to fail.</td></tr><tr><td><b>Stolen password or scam</b></td><td>No. The app and the phone are both genuine.</td></tr></tbody></table></div></section>
 <section><h2>Use the answer well</h2><ol><li><b>Decide on the server.</b> If the app reads the verdict, an attacker can change what it does next.</li><li><b>Check at moments that matter,</b> such as login, adding a device or sending money.</li><li><b>Respond in steps.</b> Ask for extra proof or lower the limits before you block. Real customers sometimes have old or unusual phones.</li><li><b>Plan for outages.</b> Decide in advance what happens when Google or Apple can’t answer.</li><li><b>Keep the other defences.</b> Some modified devices manage to pass, so attestation is one signal among several.</li></ol></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -33,4 +33,4 @@ $('tb').innerHTML=[['Is it our app?','<code>'+c[1]+'</code>',c[1]===ok],['Is the
 $('de').textContent=c[6];$('wy').textContent=c[7]};
 $('sc').onchange=()=>{s=0;draw()};$('nx').onclick=()=>{s++;draw()};$('bk').onclick=()=>{s--;draw()};draw();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

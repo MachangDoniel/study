@@ -56,6 +56,15 @@ window.PAGES = [
     chapter: 6
   },
   {
+    title: "Digital envelopes",
+    short: "Envelopes",
+    url: "Security/Cryptography/envelope.html",
+    topic: "Cryptography",
+    date: "2026-12-29",
+    about: "Lock a message with a one-time key, lock that key with RSA, then tamper with the result.",
+    chapter: 7
+  },
+  {
     title: "Security issues: app and server",
     short: "App and server",
     url: "Security/App-Security/security-issues.html",
@@ -92,6 +101,24 @@ window.PAGES = [
     chapter: 4
   },
   {
+    title: "Storing secrets on a phone",
+    short: "Secrets",
+    url: "Security/App-Security/secure-storage.html",
+    topic: "App security",
+    date: "2026-12-29",
+    about: "Compare four ways to keep a token, see who can still steal it, and move old data to a new lock.",
+    chapter: 5
+  },
+  {
+    title: "Saving files safely",
+    short: "Files",
+    url: "Security/App-Security/file-storage.html",
+    topic: "App security",
+    date: "2026-12-29",
+    about: "See who can read a saved receipt, and follow a save that is cancelled, cut off or closed early.",
+    chapter: 6
+  },
+  {
     title: "Network basics",
     short: "Basics",
     url: "Security/Network/network-basics.html",
@@ -126,6 +153,15 @@ window.PAGES = [
     date: "2026-12-28",
     about: "Trace a transfer through a payment switch, lose a reply, and join two networks safely.",
     chapter: 4
+  },
+  {
+    title: "The hosts file",
+    short: "Hosts file",
+    url: "Security/Network/hosts-file.html",
+    topic: "Network security",
+    date: "2026-12-29",
+    about: "Give a name an address, tell an unknown host from a refused connection, and look up every command.",
+    chapter: 5
   },
   {
     title: "ECB vs GCM encryption",

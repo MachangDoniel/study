@@ -22,7 +22,7 @@
 <section class="pan"><h2>Follow one request</h2><ol class="walk" id="st"></ol><div class="row"><button id="bk">Back</button><button id="nx" class="pri">Next step</button></div></section>
 <section><h2>Traffic going out needs rules too</h2><p>After a break-in, malware usually calls home for instructions or sends stolen data out. A core server that can’t open connections to the internet makes both much harder.</p><ul><li>Block outgoing traffic by default, and list the few addresses that are needed.</li><li>Send it through a proxy or gateway in the DMZ, where it can be checked and logged.</li><li>Never connect the core zone straight to a partner. <a href="bank-links.html">Connecting banks and partners</a> shows how it’s done.</li></ul></section>
 <section class="pan"><h2>Zones aren’t enough alone</h2><p>In the zoned map, a hacked web server can still call the app service. So the app service must check every request as well. This idea is called zero trust: being inside the network doesn’t prove who you are.</p></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -40,4 +40,4 @@ $('wh').onclick=e=>{const b=e.target.closest('button');if(b){w=b.dataset.k;draw(
 const L=['A customer’s phone sends an HTTPS request to the public address.','The outer firewall allows it, because it is for port 443 on the load balancer.','The load balancer opens the encryption and passes the request to a healthy web server in the DMZ.','The web server checks the shape of the request and calls the app service. The inner firewall allows that one path.','The app service checks who the user is and what they may do.','The app service reads the database. Only it may do so.','The answer goes back along the same path. The customer never sees an inside address.'];let s=0;
 const walk=()=>{$('st').innerHTML=L.map((t,i)=>`<li class="${i<s?'did':i===s?'now':''}"${i===s?' aria-current="step"':''}>${i+1}. ${t}</li>`).join('');$('bk').disabled=!s;$('nx').disabled=s===L.length-1};$('nx').onclick=()=>{s++;walk()};$('bk').onclick=()=>{s--;walk()};walk();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

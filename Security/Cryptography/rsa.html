@@ -16,7 +16,7 @@
 <section><h2>Raise to a huge power quickly</h2><p>Computers don’t multiply d times. They read the exponent in binary, square at each bit, and multiply when the bit is 1. This is the decryption above.</p><div class="scroll"><table id="sq" style="min-width:420px"></table></div></section>
 <section class="pan"><h2>Sign: the same keys, the other way round</h2><p>The private key signs and the public key checks. Anyone can verify, but only the key owner can sign.</p><div class="eq" id="sg"></div></section>
 <section><h2>What real RSA adds</h2><ol><li><b>Padding.</b> The plain version here always gives the same output for the same letter, so it can be guessed. Real systems use OAEP for encryption and PSS for signatures.</li><li><b>Large keys.</b> Use 2,048 bits or more. The small keys on this page can be broken instantly by trying every factor.</li><li><b>A partner cipher.</b> RSA is slow and fits only short data, so it usually protects an AES key that encrypts the message.</li><li><b>A plan for quantum computers.</b> A large enough one could break RSA. NIST’s first replacements, ML-KEM and ML-DSA, were published in 2024.</li></ol></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
 <script>
 {
 const P=[11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97],gcd=(a,b)=>b?gcd(b,a%b):a;
@@ -35,4 +35,4 @@ let r=1;$('sq').innerHTML='<thead><tr><th>Bit of d</th><th>Square</th><th>Multip
 $('sg').innerHTML=`Sign: ${m}<sup>${d}</sup> mod ${n} = <mark>${s}</mark><br>Verify: ${s}<sup>${e}</sup> mod ${n} = <mark>${pw(s,e,n)}</mark>, which matches the message ${m}`};
 ['p','q','e'].forEach(i=>$(i).onchange=all);$('m').oninput=all;all();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

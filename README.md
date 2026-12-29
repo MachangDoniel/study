@@ -10,6 +10,7 @@ Interactive study notes: https://machangdoniel.github.io/study/
 
 The left panel (`tree.js`) builds its folder tree from the paths in `pages.js`. Load both on each new page.
 Chapter quizzes are in `Security/quiz.js`.
+The “Go deeper” levels (Primary, Secondary, Advanced and Related) are in `levels.js`. Load it after `tree.js` and before `quiz.js`.
 After changing a shared `.js` or `.css` file, raise the `?v=` number where pages load it.
 
 This site is public. Don't add work or private material.

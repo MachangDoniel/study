@@ -27,7 +27,7 @@
 <label for="kr" id="kl">Round key</label><input type="range" id="kr" min="1" max="10" value="1"><div class="scroll" id="ks"></div>
 <p class="note" style="margin-top:14px">The first column of each new key also goes through a rotation, the S-box and a round constant. The other columns are plain XORs.</p></section>
 <section><h2>One changed bit spreads everywhere</h2><p>Two blocks that differ by a single bit are encrypted with the same key. The bars show how many of the 128 bits differ after each round. About half is what random data would give.</p><div id="av"></div></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
 <script>
 {
 const fit=s=>{const b=enc(s).slice(0,16);return b.concat(Array(16-b.length).fill(0))},c={c:'col'};let t,K;
@@ -49,4 +49,4 @@ const b2=b.slice(),u=[];b2[0]^=1;E(b2,K,u);const n=(x,y)=>xor(x,y).reduce((a,v)=
 $('av').innerHTML=[['Input',1],...t.map((q,i)=>[i?'Round '+i:'Opening',n(q.o,u[i].o)])].map(([l,v])=>`<div class="bar"><span>${l}</span><span><i style="width:${v/1.28}%"></i></span><b>${v} bits</b></div>`).join('');round();key()};
 $('m').oninput=$('k').oninput=all;$('r').oninput=round;$('kr').oninput=key;$('sb').oninput=sbox;$('ga').oninput=$('gb').oninput=gf;all();sbox();gf();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

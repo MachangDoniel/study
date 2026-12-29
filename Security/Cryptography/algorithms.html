@@ -19,7 +19,7 @@
 </tbody></table></div><p style="margin-top:18px">Research papers also propose extended DES variants and custom ciphers. Don’t use them to protect real data: a cipher earns trust only after years of public attack.</p></section>
 <section><h2>Why block size matters</h2><p>After enough blocks under one key, two ciphertext blocks will probably match by chance and leak information. That happens at about 2 to the power of half the block size.</p><div class="two"><div class="box"><div class="big">32 GiB</div>with a 64-bit block, such as Blowfish or 3DES</div><div class="box"><div class="big">256 EiB</div>with a 128-bit block, such as AES</div></div></section>
 <section class="pan"><h2>Common combinations</h2><div class="three"><div class="box"><h3>ECC with AES</h3><p>Elliptic curves agree on a key and AES encrypts the data. This is the modern default, used in TLS 1.3 and in the demo above.</p></div><div class="box"><h3>RSA with DSA</h3><p>RSA can carry a key, while DSA only signs. Together they give secrecy and proof of sender. Newer systems use elliptic curves for both jobs.</p></div><div class="box"><h3>Several ciphers in a row</h3><p>Stacking RC4, AES and Serpent with separate keys adds cost and complexity. One well-used cipher such as AES is enough in practice.</p></div></div></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script><script src="crypto.js?v=3"></script>
 <script>
 {
 const by=b=>hex([...new Uint8Array(b)]),cs=globalThis.crypto?.subtle;
@@ -31,4 +31,4 @@ const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await cs.encrypt({name:'A
 const sh=x=>x.slice(0,28)+'…';$('ex').innerHTML=[['Swap public keys',`Alice sends <code>${sh(by(pa))}</code><br>Bob sends <code>${sh(by(pb))}</code>`],['Each side calculates the same secret',`Alice gets <code>${sh(by(s1))}</code><br>Bob gets <code>${sh(by(s2))}</code>`],['Turn the secret into an AES key','A key derivation function (HKDF) produces a clean 256-bit key.'],['Alice encrypts with AES-GCM',`<code>${by(ct)}</code>`],['Bob decrypts',`<mark>${esc(pt)||'(empty)'}</mark>`]].map(([t,b],i)=>`<div class="step" style="padding:12px 0"><h3>${i+1}. ${t}</h3>${b}</div>`).join('')+'<p class="note">In real use, each side must also prove who it is, with a signature or certificate. Otherwise an attacker in the middle can swap the public keys.</p>'};
 $('go').onclick=run;$('m').oninput=run;run();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Digital envelopes</title>
+<meta name="description" content="Lock a message with a one-time key, lock that key with RSA, then try to tamper with the result.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header class="hero"><div><h1>An envelope carries its own locked key</h1><p>RSA can lock only a few bytes. AES can lock any amount, but both sides need the same key. A digital envelope uses both: AES locks the message with a one-time key, and RSA locks that key for the receiver.</p><label for="m">Message</label><input type="text" id="m" maxlength="120" autocomplete="off" value="Show the balance of account 1042"><div class="row"><button id="go" class="pri">Seal it again</button></div><p class="note">Real encryption in your browser: RSA-2048 with OAEP, and AES-256-GCM. The keys are made when the page loads and are never sent anywhere.</p></div>
+<div><div id="en"></div><div class="big" id="tot" role="status"></div><p class="note">Seal the same message twice. Everything after the version changes, because the key and nonce are new.</p></div></header>
+
+<section class="pan"><h2>Open it, or try to cheat</h2><p>The receiver has the private key. Choose what happens to the envelope on the way.</p><div class="row" id="ac"></div><div class="box" role="status" style="margin-top:18px"><h3 id="rt"></h3><p id="rd"></p></div></section>
+
+<section><h2>Follow a question and its answer</h2><p>Think of a public key as an open padlock you can hand out. Anyone can snap it shut, but only the owner’s private key opens it. A phone app and a server each have one pair.</p><div class="row"><button id="bk">Back</button><button id="nx" class="pri">Next step</button></div><ol class="walk" id="st"></ol></section>
+
+<section class="pan"><h2>Will the one-time key fit?</h2><p>Padding takes part of the space in an RSA block, so a small RSA key leaves little room. An AES-256 key needs 32 bytes.</p><div class="f"><div><label for="rs">RSA key size</label><select id="rs"><option>1024</option><option selected>2048</option><option>3072</option><option>4096</option></select></div><div><label for="pd">Padding</label><select id="pd"><option value="11">PKCS#1 v1.5</option><option value="42">OAEP with SHA-1</option><option value="66" selected>OAEP with SHA-256</option></select></div></div><div role="status"><div class="big" id="fr"></div><p id="fw"></p></div>
+<p><b>Fitting isn’t the same as being safe.</b> A 1,024-bit RSA key has room for an AES-256 key, but it is too weak for new systems. An envelope is only as strong as its weakest lock.</p></section>
+
+<section><h2>Design the envelope well</h2><div class="two">
+<div class="box"><h3>Start with a version</h3><p>The first byte tells the receiver how to read the rest. You can then change the padding or cipher later without guessing.</p></div>
+<div class="box"><h3>Protect the front part too</h3><p>Give the version, locked key and nonce to GCM as additional data. Changing any of them then breaks the tag.</p></div>
+<div class="box"><h3>Never fall back to plain text</h3><p>If sealing fails, stop the request. An app that quietly sends the message unlocked has no protection at the worst moment.</p></div>
+<div class="box"><h3>Treat a bad reply as “unknown”</h3><p>If the answer to a payment can’t be opened, the payment may still have happened. Ask for its status. Don’t report it as failed.</p></div></div></section>
+
+<section class="pan"><h2>If HTTPS exists, why add this?</h2><p>HTTPS protects one connection. Where it ends, for example at a load balancer, the message is readable again. An envelope stays locked until it reaches the service that holds the private key.</p><div class="scroll"><table style="min-width:520px"><thead><tr><th>Question</th><th>HTTPS</th><th>Envelope inside HTTPS</th></tr></thead><tbody>
+<tr><td>Can someone on the Wi-Fi read it?</td><td>No</td><td>No</td></tr><tr><td>Can the machine where HTTPS ends read it?</td><td>Yes</td><td>No</td></tr><tr><td>Can the owner of the phone read it?</td><td>Yes, with some effort</td><td>Yes, with more effort. The app has the message before it is locked.</td></tr><tr><td>Does the server know who sent it?</td><td>Only with a login or a client certificate</td><td>No change. Anyone can use a public key.</td></tr></tbody></table></div><p style="margin-top:16px">Keep HTTPS either way. The envelope is an extra layer, not a replacement.</p></section>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i),hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(''),cut=b=>b.length>24?hex(b.slice(0,20))+'…':hex(b);
+const T=['The server makes a key pair. Its public key is built into the app.','The phone makes its own pair and sends only the public key to the server.','The phone makes a one-time key and locks the question with it.','The phone locks the one-time key with the server’s public key, then sends both parts.','Machines in between pass the envelope on. They can’t open it.','The server opens the one-time key with its private key, then opens the question.','The server makes a new one-time key for the answer and locks it with the phone’s public key.','The phone opens the answer with its own private key.'];let s=0;
+const walk=()=>{$('st').innerHTML=T.map((t,i)=>`<li class="${i<s?'did':i===s?'now':''}"${i===s?' aria-current="step"':''}>${i+1}. ${t}</li>`).join('');$('bk').disabled=!s;$('nx').disabled=s===T.length-1};
+$('nx').onclick=()=>{s++;walk()};$('bk').onclick=()=>{s--;walk()};walk();
+const fit=()=>{const k=$('rs').value/8,room=k-$('pd').value;$('fr').textContent=room>0?`${room} bytes of room`:'No room at all';$('fw').textContent=(room>=32?'A 32-byte AES key fits.':'A 32-byte AES key doesn’t fit.')+(k===128?' However, 1,024-bit RSA is too weak for new use.':' This RSA key size is accepted today.')};
+$('rs').onchange=$('pd').onchange=fit;fit();
+const cs=globalThis.crypto?.subtle;
+if(!cs)$('en').textContent='This demo needs a secure (https) page.';else(async()=>{
+const R={name:'RSA-OAEP',hash:'SHA-256',modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},mk=()=>cs.generateKey(R,false,['encrypt','decrypt']);
+const [mine,other]=await Promise.all([mk(),mk()]);let E,mode=0,turn=0;
+const join=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+// Layout: version (1), locked key (256), nonce (12), message, tag (16). The first three parts are the GCM additional data.
+const seal=async()=>{const me=++turn,key=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12)),msg=new TextEncoder().encode($('m').value);
+ const head=join([1],new Uint8Array(await cs.encrypt({name:'RSA-OAEP'},mine.publicKey,key)),iv),aes=await cs.importKey('raw',key,'AES-GCM',false,['encrypt']);
+ const env=join(head,new Uint8Array(await cs.encrypt({name:'AES-GCM',iv,additionalData:head},aes,msg)));if(me!==turn)return;E=env;
+ const n=E.length,P=[['Version',E.slice(0,1),'how to read the rest'],['Locked one-time key',E.slice(1,257),'opened with RSA'],['Nonce',E.slice(257,269),'not secret'],['Locked message',E.slice(269,n-16),'opened with the one-time key'],['Tag',E.slice(n-16),'exposes changes']];
+ $('en').innerHTML=P.map(([t,b,d])=>`<div class="lab">${t} <span class="note">${b.length} ${b.length===1?'byte':'bytes'}, ${d}</span></div><div class="msg" style="margin:0">${cut(b)||'(empty)'}</div>`).join('');$('tot').textContent=`${n} bytes in all`;await open()};
+const A=[['Leave it alone'],['Change the message',e=>e[269]^=1],['Change the version',e=>e[0]=2],['Swap the locked key',e=>e[1]^=1],['Open with another private key']];
+$('ac').innerHTML=A.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('');
+const unseal=async(e,k)=>{const head=e.slice(0,269),key=await cs.decrypt({name:'RSA-OAEP'},k,e.slice(1,257)),aes=await cs.importKey('raw',key,'AES-GCM',false,['decrypt']);return new TextDecoder().decode(await cs.decrypt({name:'AES-GCM',iv:e.slice(257,269),additionalData:head},aes,e.slice(269)))};
+const WHY=['','The tag no longer matches, so nothing is released.','This demo tries to open it anyway. The version is part of the protected data, so the tag no longer matches.','RSA can’t recover a valid one-time key.','The one-time key was locked for someone else.'];
+const open=async()=>{const now=mode,e=E.slice();A[now][1]?.(e);let ok,t;try{t=await unseal(e,(now===4?other:mine).privateKey);ok=1}catch{ok=0}if(now!==mode)return;
+ [...$('ac').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));$('rt').textContent=ok?'Opened':'Refused';$('rt').classList.toggle('no',!ok);$('rd').textContent=ok?`The receiver reads: “${t}”`:WHY[mode]+' A real service should give the same error in every case.'};
+$('ac').onclick=e=>{const b=e.target.closest('button');if(b&&E){mode=+b.dataset.i;open()}};$('m').oninput=$('go').onclick=seal;await seal()})();
+}
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Storing secrets on a phone</title>
+<meta name="description" content="Compare four ways to keep a secret on a phone, and see which attackers each one stops.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../study.css?v=3">
+</head><body>
+<header class="hero"><div><h1>A lock is only as good as where you hide the key</h1><p>An app can encrypt its secrets perfectly and still lose them, if the key sits next to the lock. Phones have a better place: secure hardware that uses a key without ever handing it over.</p><p>Pick a way to store a login token, then see who can still get it.</p><div class="row" id="ho"></div></div>
+<div class="box" aria-live="polite"><h3 id="t"></h3><p id="d"></p><div class="scroll"><table><thead><tr><th>Who is trying</th><th>Result</th></tr></thead><tbody id="tb"></tbody></table></div></div></header>
+
+<section class="pan"><h2>Where the key can live</h2><div class="scroll"><table style="min-width:600px"><thead><tr><th>Place</th><th>What it is</th><th>Good to know</th></tr></thead><tbody>
+<tr><td><b>In the code</b></td><td>The same key in every copy of the app</td><td>Anyone can download the app and look. Treat this key as public.</td></tr>
+<tr><td><b>Trusted execution environment</b></td><td>A walled-off part of the main processor</td><td>Most Android phones have one. The app asks it to encrypt and never sees the key.</td></tr>
+<tr><td><b>StrongBox</b></td><td>A separate security chip on some Android phones</td><td>Needs Android 9 or later and the right hardware. Slower, so keep the data small.</td></tr>
+<tr><td><b>Secure Enclave</b></td><td>Apple’s separate security processor</td><td>It creates and uses its own elliptic curve keys. The Keychain stores small secrets, such as tokens.</td></tr></tbody></table></div></section>
+
+<section><h2>Ask for a key you can’t copy</h2><p>This Android example makes an AES key inside the Keystore. The rules are fixed when the key is made: only encrypt and decrypt, only GCM, and always a fresh nonce.</p><pre>val spec = KeyGenParameterSpec.Builder(
+        "token_key",
+        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+    .setKeySize(256)
+    .build()
+
+KeyGenerator.getInstance("AES", "AndroidKeyStore")
+    .apply { init(spec) }
+    .generateKey()</pre><p>The app gets back a reference to the key, not its bytes. Let the Keystore choose the nonce, and save that nonce with the encrypted value.</p></section>
+
+<section class="pan"><h2>Move old data to a new lock</h2><p>An update can’t ask everyone to start again. Label new values so that the app knows which lock was used. Pick what the app finds on the phone.</p><label for="cs">Saved value</label><select id="cs"></select><ol class="walk" id="wk"></ol><div class="big" id="re" role="status"></div><p id="wy"></p></section>
+
+<section><h2>Mistakes that undo the work</h2><ul>
+<li><b>Falling back in silence.</b> If the Keystore fails and the app returns to the old key, the secret is weak again and nobody knows. Report it, and retry later.</li>
+<li><b>Making a new key while reading.</b> A new key can’t open an old value. Create keys only when you save.</li>
+<li><b>Waiting forever for a value.</b> If the secret can’t be opened, start-up must end in a clear screen, not an endless spinner.</li>
+<li><b>Logging the secret.</b> A debug line can put a token in a file that other tools collect.</li>
+<li><b>Using a key from an example.</b> Keys printed in a standard or tutorial are the first ones an attacker tries.</li></ul></section>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const W=['Someone with a copy of the app package','Someone with a copy of the app’s saved files','Malware with full control of the running phone','A thief holding the unlocked phone'];
+// name, description, then [kind, text] for each attacker. Kinds: Safe, Partly, Exposed.
+const H=[['Plain file','The token is saved as it is, in the app’s private folder.',[['Safe','The package holds no user’s token.'],['Exposed','The token is right there.'],['Exposed','Malware reads the file.'],['Exposed','The app opens already logged in.']]],
+['Key in the code','The token is encrypted, but the key is written into the app.',[['Partly','They get the key, though not yet the encrypted token.'],['Exposed','The key from any copy of the app opens it.'],['Exposed','Malware can read both parts.'],['Exposed','The app unlocks it for them.']]],
+['Hardware key','The token is encrypted with a key that never leaves the secure hardware.',[['Safe','The key isn’t in the package.'],['Safe','The files are useless without this phone’s hardware.'],['Partly','Malware can’t copy the key, but it can ask the hardware to use it.'],['Exposed','The app still unlocks it for whoever holds the phone.']]],
+['Hardware key and fingerprint','As before, but the hardware needs the user’s fingerprint or face for each use.',[['Safe','The key isn’t in the package.'],['Safe','The files are useless without this phone’s hardware.'],['Partly','Malware must wait until the user approves something.'],['Safe','No approval, no token.']]]];
+let h=0;$('ho').innerHTML=H.map((x,i)=>`<button data-i="${i}">${x[0]}</button>`).join('');
+const draw=()=>{const [t,d,r]=H[h];[...$('ho').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===h));$('t').textContent=t;$('d').textContent=d;$('tb').innerHTML=r.map(([k,x],i)=>`<tr><td>${W[i]}</td><td><b class="${k==='Exposed'?'no':''}">${k}.</b> ${x}</td></tr>`).join('')};
+$('ho').onclick=e=>{const b=e.target.closest('button');if(b){h=+b.dataset.i;draw()}};draw();
+const C=[['A new value, marked v2',['Read the saved text.','It starts with v2, so use the hardware key.','The tag matches.'],'Opened','Nothing else to do.'],
+['An old value with no mark',['Read the saved text.','There is no mark, so use the old key one last time.','Create a hardware key and save the value again, marked v2.','Read it back, then remove the old copy.'],'Opened and upgraded','The user notices nothing. Next time the app takes the short path.'],
+['Marked v2, but the key is gone',['Read the saved text.','It starts with v2, so look for the hardware key.','There is no key. This can happen when a backup is restored to a new phone.'],'Ask the user to sign in again','Nothing can open the value now. Delete it and start clean. Don’t keep retrying.'],
+['Marked v2, but someone changed it',['Read the saved text.','It starts with v2, so use the hardware key.','The tag doesn’t match.'],'Refuse it','Don’t try the old key as a second chance. That would let an attacker choose the weaker lock.']];
+$('cs').innerHTML=C.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('');
+const mig=()=>{const c=C[+$('cs').value];$('wk').innerHTML=c[1].map((t,i)=>`<li class="did">${i+1}. ${t}</li>`).join('');$('re').textContent=c[2];$('wy').textContent=c[3]};$('cs').onchange=mig;mig();
+}
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>

@@ -17,7 +17,7 @@
 <div class="box"><h3>3. Code injection</h3><p>Frida and similar tools attach to a running app and replace its functions. A check that returns “rooted” can be made to return “fine”. The file on disk never changes.</p><p><b>So:</b> run several checks in different places, and don’t let one yes or no in the app decide anything important.</p></div>
 <div class="box"><h3>4. Modified package</h3><p>Someone unpacks the app, removes a check or adds spyware, signs it with their own key and shares it. Users may install it believing it’s real.</p><p><b>So:</b> check the signer, use attestation, and tell users to install only from the official store.</p></div></div></section>
 <section class="pan"><h2>What certificate pinning adds</h2><p>Normally an app accepts a certificate from any authority the phone trusts. With pinning, it accepts only the keys you list. A proxy’s certificate is then refused, even if the phone trusts it.</p><ul><li>Pinning can be removed by a modified app or by injected code, so treat it as a hurdle.</li><li>Always ship a backup pin. If your only pinned key changes, every installed app loses its connection.</li><li>Android apps that target version 7.0 or later already ignore certificates added by the user, unless the app allows them.</li></ul></section>
-<script src="../../pages.js?v=3"></script><script src="../../tree.js?v=3"></script>
+<script src="../../pages.js?v=4"></script><script src="../../tree.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -43,4 +43,4 @@ const check=async()=>{const ok=await cs.verify(how,who.publicKey,sig,b()),real=w
 const sign=async k=>{who=k;sig=await cs.sign(how,k.privateKey,b());check()};
 $('s1').onclick=()=>sign(dev);$('s2').onclick=()=>sign(bad);$('code').oninput=check;sign(dev)})();
 }
-</script><script src="../quiz.js?v=3"></script></body></html>
+</script><script src="../../levels.js?v=1"></script><script src="../quiz.js?v=4"></script></body></html>
